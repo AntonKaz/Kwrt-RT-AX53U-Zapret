@@ -28,6 +28,7 @@ done
   luci-app-fan \
   luci-app-footstrap-files \
   luci-app-wifihistory \
+  luci-app-crontab-wizard \
   my-default-settings
 
 # ksmbd-tools is intentionally excluded: its kmod-fs-cifsd dependency is
