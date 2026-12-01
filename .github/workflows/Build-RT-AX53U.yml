@@ -1,0 +1,25 @@
+name: Build ASUS RT-AX53U
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the existing Kwrt build for ASUS RT-AX53U only
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.repos.createDispatchEvent({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              event_type: "ramips_mt7621 manual-build",
+              client_payload: {
+                target: "ramips_mt7621"
+              }
+            });
+            core.notice("Dispatched the ramips_mt7621 build. Check the 'Build OpenWrt' workflow for the actual compilation result.");
