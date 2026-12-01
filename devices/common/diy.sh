@@ -12,12 +12,26 @@ sed -i '/	refresh_config();/d' scripts/feeds
 sed -i "s?git.openwrt.org/\(project\|feed\)?github.com/openwrt?g" feeds.conf.default
 
 ./scripts/feeds update -a
-./scripts/feeds install -a -p kiddin9 -f
-./scripts/feeds install -a
 
-# ksmbd-tools from the kiddin9 feed requires kmod-fs-cifsd, which is not
-# available in this OpenWrt 25.12 target. SMB file sharing is not part of this image.
-rm -rf package/feeds/kiddin9/ksmbd-tools
+# Install the standard OpenWrt feeds, but do not bulk-install every Kiddin9
+# package: that feed contains many optional apps with unavailable dependencies.
+for feed in packages luci routing video; do
+  ./scripts/feeds install -a -p "$feed"
+done
+
+# Keep only Kiddin9 apps explicitly used by this firmware configuration.
+./scripts/feeds install -p kiddin9 \
+  luci-app-advancedplus \
+  luci-app-sysctl \
+  luci-app-syscontrol \
+  luci-app-wizard \
+  luci-app-fan \
+  luci-app-footstrap-files \
+  luci-app-wifihistory \
+  my-default-settings
+
+# ksmbd-tools is intentionally excluded: its kmod-fs-cifsd dependency is
+# unavailable for this OpenWrt 25.12 target.
 
 sed --follow-symlinks -i "s#%C\"#%C by Kiddin'\"#" package/base-files/files/etc/os-release
 sed -i -e '$a /etc/bench.log' \
