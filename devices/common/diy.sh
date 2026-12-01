@@ -15,6 +15,10 @@ sed -i "s?git.openwrt.org/\(project\|feed\)?github.com/openwrt?g" feeds.conf.def
 ./scripts/feeds install -a -p kiddin9 -f
 ./scripts/feeds install -a
 
+# ksmbd-tools from the kiddin9 feed requires kmod-fs-cifsd, which is not
+# available in this OpenWrt 25.12 target. SMB file sharing is not part of this image.
+rm -rf package/feeds/kiddin9/ksmbd-tools
+
 sed --follow-symlinks -i "s#%C\"#%C by Kiddin'\"#" package/base-files/files/etc/os-release
 sed -i -e '$a /etc/bench.log' \
         -e '/\/etc\/profile/d' \
