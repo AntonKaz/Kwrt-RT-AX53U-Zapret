@@ -8,8 +8,17 @@
 
 name: Build OpenWrt
 
-on: 
+on:
   repository_dispatch:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Целевое устройство"
+        required: true
+        default: "ramips_mt7621"
+        type: choice
+        options:
+          - "ramips_mt7621"
 
 env:
   REPO_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
@@ -31,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ["${{ github.event.client_payload.target }}"]
+        target: ["${{ github.event.inputs.target || github.event.client_payload.target }}"]
         
     steps:
     - name: Checkout
