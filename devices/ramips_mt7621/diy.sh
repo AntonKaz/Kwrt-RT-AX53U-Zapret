@@ -20,6 +20,7 @@ git clone https://github.com/hudra0/qosmate.git package/qosmate
 git -C package/qosmate checkout --detach "$QOSMATE_BACKEND"
 git clone https://github.com/hudra0/luci-app-qosmate.git package/luci-app-qosmate
 git -C package/luci-app-qosmate checkout --detach "$QOSMATE_FRONTEND"
+sed -i 's/^PO_LANG:=de$/PO_LANG:=ru/' package/luci-app-qosmate/Makefile
 # Upstream Makefile omits the statistics RPC executable from installation.
 grep -q 'luci.qosmate_stats' package/luci-app-qosmate/Makefile || \
   sed -i '/INSTALL_BIN .*luci.qosmate /a\	$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate_stats $(1)/usr/libexec/rpcd/' package/luci-app-qosmate/Makefile
@@ -50,7 +51,7 @@ for key, title in titles.items():
 menu["admin/network/qosmate/profiles"] = {
     "title": "Профили",
     "order": 5,
-    "action": {"type": "view", "path": "profiles"},
+    "action": {"type": "view", "path": "qosmate/profiles"},
     "depends": {"acl": ["luci-app-qosmate"], "uci": {"qosmate": True}}
 }
 with open(p, "w", encoding="utf-8") as f:
@@ -62,6 +63,7 @@ test -s package/luci-app-qosmate/Makefile
 test -s package/luci-app-qosmate/po/ru/qosmate.po
 test -s package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
 test -s package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+grep -q '"path": "qosmate/profiles"' package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
 test -s package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
 test -s package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
 test -s package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
