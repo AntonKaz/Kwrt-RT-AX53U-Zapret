@@ -5,6 +5,12 @@ shopt -s extglob
 
 SHELL_FOLDER=$(dirname "$(readlink -f "$0")")
 
+# Build the ordinary Zapret engine for this target; the full Manager UI
+# is installed separately on first boot and manages this engine.
+grep -q '^src-git zapret ' feeds.conf.default || echo 'src-git zapret https://github.com/remittor/zapret-openwrt.git;zap1' >> feeds.conf.default
+./scripts/feeds update zapret
+./scripts/feeds install -p zapret zapret
+
 # Build the ASUSWRT-inspired AeroWRT theme from a pinned upstream revision.
 THEME_TMP="$(mktemp -d)"
 git init "$THEME_TMP/aerowrt"
@@ -14,6 +20,7 @@ git -C "$THEME_TMP/aerowrt" checkout --detach FETCH_HEAD
 rm -rf package/luci-theme-aerowrt
 mkdir -p package/luci-theme-aerowrt
 cp -a "$THEME_TMP/aerowrt/." package/luci-theme-aerowrt/
+rm -rf package/luci-theme-aerowrt/.git
 rm -rf "$THEME_TMP"
 
 # Embed the full Zapret Manager installer from a pinned upstream revision.
