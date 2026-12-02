@@ -35,6 +35,7 @@ sh -n "$ZM_DIR/ZapretManager_LuCI.sh"
 sh -n files/etc/init.d/zm-firstboot
 sh -n files/etc/uci-defaults/31-luci-defaults-ru
 sh -n files/etc/uci-defaults/99-zm-firstboot
+sh -n files/etc/uci-defaults/60-enable-adguard-doh
 test -s files/etc/config/https-dns-proxy
 test -s files/etc/config/uhttpd
 gzip -9 "$ZM_DIR/ZapretManager_LuCI.sh"
@@ -43,4 +44,5 @@ gzip -9 "$ZM_DIR/ZapretManager_LuCI.sh"
 chmod 0755 \
   files/etc/init.d/zm-firstboot \
   files/etc/uci-defaults/31-luci-defaults-ru \
-  files/etc/uci-defaults/99-zm-firstboot
+  files/etc/uci-defaults/99-zm-firstboot \
+  files/etc/uci-defaults/60-enable-adguard-doh
