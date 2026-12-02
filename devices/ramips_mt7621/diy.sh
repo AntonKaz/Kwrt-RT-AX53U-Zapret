@@ -11,6 +11,24 @@ grep -q '^src-git zapret ' feeds.conf.default || echo 'src-git zapret https://gi
 ./scripts/feeds update zapret
 ./scripts/feeds install -p zapret zapret
 
+
+# Build QoSmate backend and bundle its LuCI frontend.
+# Pin both upstream repositories to reviewed commits for reproducible builds.
+QOSMATE_BACKEND="c5078438f8dbac8098f9d08125d4bfdc789d1ac2"
+QOSMATE_FRONTEND="11c6e64f81b1ea83ed1ce45b253535e67f9a30e5"
+git clone https://github.com/hudra0/qosmate.git package/qosmate
+git -C package/qosmate checkout --detach "$QOSMATE_BACKEND"
+git clone https://github.com/hudra0/luci-app-qosmate.git /tmp/luci-app-qosmate
+git -C /tmp/luci-app-qosmate checkout --detach "$QOSMATE_FRONTEND"
+mkdir -p files
+cp -a /tmp/luci-app-qosmate/htdocs/. files/
+cp -a /tmp/luci-app-qosmate/root/. files/
+rm -rf /tmp/luci-app-qosmate
+test -s package/qosmate/Makefile
+test -s files/www/luci-static/resources/view/qosmate/settings.js
+test -s files/usr/share/luci/menu.d/luci-app-qosmate.json
+test -s files/usr/libexec/rpcd/luci.qosmate
+
 # Build the ASUSWRT-inspired AeroWRT theme from a pinned upstream revision.
 THEME_TMP="$(mktemp -d)"
 git init "$THEME_TMP/aerowrt"
