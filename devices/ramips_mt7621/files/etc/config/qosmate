@@ -2,7 +2,7 @@ config global 'global'
 	option enabled '1'
 
 config settings 'settings'
-	option WAN 'eth1'
+	option WAN 'wan'
 	option DOWNRATE '270000'
 	option UPRATE '90000'
 	option ROOT_QDISC 'hfsc'
