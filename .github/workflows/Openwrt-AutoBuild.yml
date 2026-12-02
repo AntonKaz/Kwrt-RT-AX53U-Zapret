@@ -392,13 +392,7 @@ jobs:
       run: |
         curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
 
-    - name: Delete workflow runs
-      uses: GitRML/delete-workflow-runs@main
-      continue-on-error: true
-      with:
-        token: ${{ secrets.TOKEN_KIDDIN9 }}
-        retain_days: 100
-        keep_minimum_runs: 0
+    # Keep workflow history intact; automatic deletion caused concurrent builds to disappear.
 
     - name: Remove old Releases
       uses: dev-drprasad/delete-older-releases@master
