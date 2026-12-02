@@ -281,7 +281,794 @@ jobs:
         grep -q '^CONFIG_PACKAGE_luci-app-https-dns-proxy=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_kmod-nft-queue=y$' openwrt/.config
         grep -q '^CONFIG_LUCI_LANG_ru=y$' openwrt/.config
-        grep -q '^CONFIG_PACKAGE_luci-mod-network=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-mod-network=y        test -s openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "zapret=core included; managed by Zapret Manager"
+          echo "zapret_manager=embedded; first-boot light install"
+          echo "theme=AeroWRT; ASUSWRT-inspired third-party theme; automatic color scheme"
+          echo "lan_default=192.168.1.1"
+          echo "wifi_modes=LuCI wireless selector; available modes depend on driver and hardware"
+          echo "doh=AdGuard"
+          echo "qosmate=enabled; HFSC; initial shaper 270000/90000 kbit/s; device-specific game priority requires selecting the gaming device in QoSmate"
+          echo "luci_language=ru (LuCI core); QoSmate upstream UI language depends on available translations"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    - name: Delete workflow runs
+      uses: GitRML/delete-workflow-runs@main
+      continue-on-error: true
+      with:
+        token: ${{ secrets.TOKEN_KIDDIN9 }}
+        retain_days: 100
+        keep_minimum_runs: 0
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        grep -q '^CONFIG_PACKAGE_qosmate=y        test -s openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "zapret=core included; managed by Zapret Manager"
+          echo "zapret_manager=embedded; first-boot light install"
+          echo "theme=AeroWRT; ASUSWRT-inspired; automatic color scheme"
+          echo "lan_default=192.168.1.1"
+          echo "wifi_modes=LuCI wireless selector: Legacy/N/AC/AX (hardware-supported)"
+          echo "doh=AdGuard"
+          echo "luci_language=ru"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    - name: Delete workflow runs
+      uses: GitRML/delete-workflow-runs@main
+      continue-on-error: true
+      with:
+        token: ${{ secrets.TOKEN_KIDDIN9 }}
+        retain_days: 100
+        keep_minimum_runs: 0
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched=y        test -s openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "zapret=core included; managed by Zapret Manager"
+          echo "zapret_manager=embedded; first-boot light install"
+          echo "theme=AeroWRT; ASUSWRT-inspired; automatic color scheme"
+          echo "lan_default=192.168.1.1"
+          echo "wifi_modes=LuCI wireless selector: Legacy/N/AC/AX (hardware-supported)"
+          echo "doh=AdGuard"
+          echo "luci_language=ru"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    - name: Delete workflow runs
+      uses: GitRML/delete-workflow-runs@main
+      continue-on-error: true
+      with:
+        token: ${{ secrets.TOKEN_KIDDIN9 }}
+        retain_days: 100
+        keep_minimum_runs: 0
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y        test -s openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "zapret=core included; managed by Zapret Manager"
+          echo "zapret_manager=embedded; first-boot light install"
+          echo "theme=AeroWRT; ASUSWRT-inspired; automatic color scheme"
+          echo "lan_default=192.168.1.1"
+          echo "wifi_modes=LuCI wireless selector: Legacy/N/AC/AX (hardware-supported)"
+          echo "doh=AdGuard"
+          echo "luci_language=ru"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    - name: Delete workflow runs
+      uses: GitRML/delete-workflow-runs@main
+      continue-on-error: true
+      with:
+        token: ${{ secrets.TOKEN_KIDDIN9 }}
+        retain_days: 100
+        keep_minimum_runs: 0
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y        test -s openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "zapret=core included; managed by Zapret Manager"
+          echo "zapret_manager=embedded; first-boot light install"
+          echo "theme=AeroWRT; ASUSWRT-inspired; automatic color scheme"
+          echo "lan_default=192.168.1.1"
+          echo "wifi_modes=LuCI wireless selector: Legacy/N/AC/AX (hardware-supported)"
+          echo "doh=AdGuard"
+          echo "luci_language=ru"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    - name: Delete workflow runs
+      uses: GitRML/delete-workflow-runs@main
+      continue-on-error: true
+      with:
+        token: ${{ secrets.TOKEN_KIDDIN9 }}
+        retain_days: 100
+        keep_minimum_runs: 0
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y        test -s openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "zapret=core included; managed by Zapret Manager"
+          echo "zapret_manager=embedded; first-boot light install"
+          echo "theme=AeroWRT; ASUSWRT-inspired; automatic color scheme"
+          echo "lan_default=192.168.1.1"
+          echo "wifi_modes=LuCI wireless selector: Legacy/N/AC/AX (hardware-supported)"
+          echo "doh=AdGuard"
+          echo "luci_language=ru"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    - name: Delete workflow runs
+      uses: GitRML/delete-workflow-runs@main
+      continue-on-error: true
+      with:
+        token: ${{ secrets.TOKEN_KIDDIN9 }}
+        retain_days: 100
+        keep_minimum_runs: 0
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        grep -q '^CONFIG_PACKAGE_ip-full=y        test -s openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "zapret=core included; managed by Zapret Manager"
+          echo "zapret_manager=embedded; first-boot light install"
+          echo "theme=AeroWRT; ASUSWRT-inspired; automatic color scheme"
+          echo "lan_default=192.168.1.1"
+          echo "wifi_modes=LuCI wireless selector: Legacy/N/AC/AX (hardware-supported)"
+          echo "doh=AdGuard"
+          echo "luci_language=ru"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    - name: Delete workflow runs
+      uses: GitRML/delete-workflow-runs@main
+      continue-on-error: true
+      with:
+        token: ${{ secrets.TOKEN_KIDDIN9 }}
+        retain_days: 100
+        keep_minimum_runs: 0
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        test -s openwrt/files/www/luci-static/resources/view/qosmate/settings.js
+        test -s openwrt/files/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -x openwrt/files/usr/libexec/rpcd/luci.qosmate
+        test -x openwrt/files/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
         test -s openwrt/files/etc/uci-defaults/10-default-lan-ip
         grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
         test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
