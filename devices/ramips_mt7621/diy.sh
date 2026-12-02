@@ -29,6 +29,7 @@ test -s package/qosmate/Makefile
 test -s files/www/luci-static/resources/view/qosmate/settings.js
 test -s files/usr/share/luci/menu.d/luci-app-qosmate.json
 test -s files/usr/libexec/rpcd/luci.qosmate
+chmod 0755 files/usr/libexec/rpcd/luci.qosmate files/usr/libexec/rpcd/luci.qosmate_stats
 
 # Build the ASUSWRT-inspired AeroWRT theme from a pinned upstream revision.
 THEME_TMP="$(mktemp -d)"
