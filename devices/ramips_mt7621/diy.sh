@@ -20,15 +20,16 @@ git clone https://github.com/hudra0/qosmate.git package/qosmate
 git -C package/qosmate checkout --detach "$QOSMATE_BACKEND"
 git clone https://github.com/hudra0/luci-app-qosmate.git /tmp/luci-app-qosmate
 git -C /tmp/luci-app-qosmate checkout --detach "$QOSMATE_FRONTEND"
-mkdir -p files
-mkdir -p files/www
-cp -a /tmp/luci-app-qosmate/htdocs/luci-static files/www/
+mkdir -p files/www/luci-static/resources/view/qosmate
+cp -a /tmp/luci-app-qosmate/htdocs/luci-static/resources/view/*.js files/www/luci-static/resources/view/qosmate/
 cp -a /tmp/luci-app-qosmate/root/. files/
 rm -rf /tmp/luci-app-qosmate
 test -s package/qosmate/Makefile
 test -s files/www/luci-static/resources/view/qosmate/settings.js
 test -s files/usr/share/luci/menu.d/luci-app-qosmate.json
 test -s files/usr/libexec/rpcd/luci.qosmate
+test -s files/usr/libexec/rpcd/luci.qosmate_stats
+test -s files/usr/share/rpcd/acl.d/luci-app-qosmate.json
 chmod 0755 files/usr/libexec/rpcd/luci.qosmate files/usr/libexec/rpcd/luci.qosmate_stats
 
 # Build the ASUSWRT-inspired AeroWRT theme from a pinned upstream revision.
