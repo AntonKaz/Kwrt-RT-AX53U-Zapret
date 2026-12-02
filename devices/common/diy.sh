@@ -34,6 +34,10 @@ done
 # ksmbd-tools is intentionally excluded: its kmod-fs-cifsd dependency is
 # unavailable for this OpenWrt 25.12 target.
 
+# wifi-scripts already provides this hotplug handler; remove the duplicate
+# shipped by my-default-settings to prevent an opkg file ownership conflict.
+rm -f package/feeds/kiddin9/my-default-settings/files/etc/hotplug.d/ieee80211/10-wifi-detect
+
 sed --follow-symlinks -i "s#%C\"#%C by Kiddin'\"#" package/base-files/files/etc/os-release
 sed -i -e '$a /etc/bench.log' \
         -e '/\/etc\/profile/d' \
