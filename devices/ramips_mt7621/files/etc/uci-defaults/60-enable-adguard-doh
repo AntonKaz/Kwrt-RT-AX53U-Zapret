@@ -1,0 +1,4 @@
+#!/bin/sh
+# Enable the AdGuard DoH proxy after its config migration has completed.
+/etc/init.d/https-dns-proxy enable
+exit 0
