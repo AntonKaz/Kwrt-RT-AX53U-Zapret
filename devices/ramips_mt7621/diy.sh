@@ -12,25 +12,60 @@ grep -q '^src-git zapret ' feeds.conf.default || echo 'src-git zapret https://gi
 ./scripts/feeds install -p zapret zapret
 
 
-# Build QoSmate backend and bundle its LuCI frontend.
-# Pin both upstream repositories to reviewed commits for reproducible builds.
+# Build QoSmate backend and a packaged LuCI frontend with Russian translations.
+# Pin upstream sources so builds are reproducible.
 QOSMATE_BACKEND="c5078438f8dbac8098f9d08125d4bfdc789d1ac2"
 QOSMATE_FRONTEND="11c6e64f81b1ea83ed1ce45b253535e67f9a30e5"
 git clone https://github.com/hudra0/qosmate.git package/qosmate
 git -C package/qosmate checkout --detach "$QOSMATE_BACKEND"
-git clone https://github.com/hudra0/luci-app-qosmate.git /tmp/luci-app-qosmate
-git -C /tmp/luci-app-qosmate checkout --detach "$QOSMATE_FRONTEND"
-mkdir -p files/www/luci-static/resources/view/qosmate
-cp -a /tmp/luci-app-qosmate/htdocs/luci-static/resources/view/*.js files/www/luci-static/resources/view/qosmate/
-cp -a /tmp/luci-app-qosmate/root/. files/
-rm -rf /tmp/luci-app-qosmate
+git clone https://github.com/hudra0/luci-app-qosmate.git package/luci-app-qosmate
+git -C package/luci-app-qosmate checkout --detach "$QOSMATE_FRONTEND"
+# Upstream Makefile omits the statistics RPC executable from installation.
+grep -q 'luci.qosmate_stats' package/luci-app-qosmate/Makefile || \
+  sed -i '/INSTALL_BIN .*luci.qosmate /a\	$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate_stats $(1)/usr/libexec/rpcd/' package/luci-app-qosmate/Makefile
+mkdir -p package/luci-app-qosmate/po/ru
+cp "$SHELL_FOLDER/qosmate-ru.po" package/luci-app-qosmate/po/ru/qosmate.po
+cp "$SHELL_FOLDER/qosmate-profiles.js" package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+python3 - <<'PY'
+import json
+p = "package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json"
+with open(p, encoding="utf-8") as f:
+    menu = json.load(f)
+titles = {
+    "admin/network/qosmate": "Управление трафиком (QoSmate)",
+    "admin/network/qosmate/settings": "Основные настройки",
+    "admin/network/qosmate/hfsc": "Игровой приоритет (HFSC)",
+    "admin/network/qosmate/cake": "CAKE",
+    "admin/network/qosmate/advanced": "Дополнительно",
+    "admin/network/qosmate/rules": "Правила трафика",
+    "admin/network/qosmate/ipsets": "IP-наборы",
+    "admin/network/qosmate/ratelimits": "Ограничения скорости",
+    "admin/network/qosmate/custom_rules": "Пользовательские правила",
+    "admin/network/qosmate/connections": "Соединения",
+    "admin/network/qosmate/statistics": "Статистика"
+}
+for key, title in titles.items():
+    if key in menu:
+        menu[key]["title"] = title
+menu["admin/network/qosmate/profiles"] = {
+    "title": "Профили",
+    "order": 5,
+    "action": {"type": "view", "path": "profiles"},
+    "depends": {"acl": ["luci-app-qosmate"], "uci": {"qosmate": True}}
+}
+with open(p, "w", encoding="utf-8") as f:
+    json.dump(menu, f, ensure_ascii=False, indent=4)
+    f.write("\n")
+PY
 test -s package/qosmate/Makefile
-test -s files/www/luci-static/resources/view/qosmate/settings.js
-test -s files/usr/share/luci/menu.d/luci-app-qosmate.json
-test -s files/usr/libexec/rpcd/luci.qosmate
-test -s files/usr/libexec/rpcd/luci.qosmate_stats
-test -s files/usr/share/rpcd/acl.d/luci-app-qosmate.json
-chmod 0755 files/usr/libexec/rpcd/luci.qosmate files/usr/libexec/rpcd/luci.qosmate_stats
+test -s package/luci-app-qosmate/Makefile
+test -s package/luci-app-qosmate/po/ru/qosmate.po
+test -s package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+test -s package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+test -s package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+test -s package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+test -s package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+
 
 # Build the ASUSWRT-inspired AeroWRT theme from a pinned upstream revision.
 THEME_TMP="$(mktemp -d)"
@@ -62,7 +97,6 @@ sh -n files/etc/uci-defaults/70-enable-qosmate
 test -s files/etc/uci-defaults/10-default-lan-ip
 test -s files/etc/config/https-dns-proxy
 test -s files/etc/config/qosmate
-test -s files/etc/config/uhttpd
 gzip -9 "$ZM_DIR/ZapretManager_LuCI.sh"
 
 # Ensure first-boot scripts and init service are executable in the root overlay.
