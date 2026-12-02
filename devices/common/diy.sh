@@ -34,6 +34,10 @@ done
 # ksmbd-tools is intentionally excluded: its kmod-fs-cifsd dependency is
 # unavailable for this OpenWrt 25.12 target.
 
+# wifi-scripts already provides this hotplug handler; remove the duplicate
+# shipped by my-default-settings to prevent an opkg file ownership conflict.
+rm -f package/feeds/kiddin9/my-default-settings/files/etc/hotplug.d/ieee80211/10-wifi-detect
+
 sed --follow-symlinks -i "s#%C\"#%C by Kiddin'\"#" package/base-files/files/etc/os-release
 sed -i -e '$a /etc/bench.log' \
         -e '/\/etc\/profile/d' \
@@ -53,8 +57,8 @@ wget -N https://github.com/immortalwrt/immortalwrt/raw/refs/heads/openwrt-25.12/
 wget -N  https://github.com/coolsnowwolf/lede/raw/refs/heads/master/package/system/fstools/patches/0200-ntfs3-with-utf8.patch -P package/system/fstools/patches/
 wget -N https://github.com/immortalwrt/immortalwrt/raw/refs/heads/openwrt-25.12/config/Config-kernel.in -P config/
 
-rm -rf package/libs/openssl package/network/services/ppp
-git_clone_path openwrt-25.12 https://github.com/immortalwrt/immortalwrt package/libs/openssl package/network/services/ppp
+rm -rf package/libs/openssl
+git_clone_path openwrt-25.12 https://github.com/immortalwrt/immortalwrt package/libs/openssl
 
 echo "$(date +"%s")" >version.date
 sed -i '/$(curdir)\/compile:/c\$(curdir)/compile: package/opkg/host/compile' package/Makefile
