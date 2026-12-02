@@ -56,8 +56,10 @@ sh -n files/etc/uci-defaults/10-default-lan-ip
 sh -n files/etc/uci-defaults/31-luci-defaults-ru
 sh -n files/etc/uci-defaults/99-zm-firstboot
 sh -n files/etc/uci-defaults/60-enable-adguard-doh
+sh -n files/etc/uci-defaults/70-enable-qosmate
 test -s files/etc/uci-defaults/10-default-lan-ip
 test -s files/etc/config/https-dns-proxy
+test -s files/etc/config/qosmate
 test -s files/etc/config/uhttpd
 gzip -9 "$ZM_DIR/ZapretManager_LuCI.sh"
 
@@ -67,4 +69,5 @@ chmod 0755 \
   files/etc/uci-defaults/10-default-lan-ip \
   files/etc/uci-defaults/31-luci-defaults-ru \
   files/etc/uci-defaults/99-zm-firstboot \
-  files/etc/uci-defaults/60-enable-adguard-doh
+  files/etc/uci-defaults/60-enable-adguard-doh \
+  files/etc/uci-defaults/70-enable-qosmate
