@@ -21,7 +21,8 @@ git -C package/qosmate checkout --detach "$QOSMATE_BACKEND"
 git clone https://github.com/hudra0/luci-app-qosmate.git /tmp/luci-app-qosmate
 git -C /tmp/luci-app-qosmate checkout --detach "$QOSMATE_FRONTEND"
 mkdir -p files
-cp -a /tmp/luci-app-qosmate/htdocs/. files/
+mkdir -p files/www
+cp -a /tmp/luci-app-qosmate/htdocs/luci-static files/www/
 cp -a /tmp/luci-app-qosmate/root/. files/
 rm -rf /tmp/luci-app-qosmate
 test -s package/qosmate/Makefile
