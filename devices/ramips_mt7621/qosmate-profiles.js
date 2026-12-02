@@ -135,7 +135,7 @@ return view.extend({
             o.placeholder = 'Например, 192.168.1.120';
             o.rmempty = true;
             o.validate = function(section, value) {
-                return validIPv4(value) || 'Укажи корректный IPv4-адрес или CIDR-маску.';
+                return validIPv4(value) || 'Укажи один корректный IPv4-адрес.';
             };
 
             return m.render();
