@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - fix/rt-ax53u-build-errors
+      - feature/rt-ax53u-custom-firmware
   repository_dispatch:
   workflow_dispatch:
     inputs:
