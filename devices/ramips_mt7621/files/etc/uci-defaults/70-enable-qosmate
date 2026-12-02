@@ -1,0 +1,4 @@
+#!/bin/sh
+# Enable QoSmate service on first boot; it starts automatically on subsequent boots.
+/etc/init.d/qosmate enable
+exit 0
