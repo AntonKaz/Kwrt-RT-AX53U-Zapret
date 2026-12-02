@@ -25,6 +25,11 @@ ZM_URL="https://raw.githubusercontent.com/StressOzz/Zapret-Manager/0d6d7306cd8f5
 curl -fL --retry 3 --connect-timeout 15 --max-time 240 "$ZM_URL" -o "$ZM_DIR/ZapretManager_LuCI.sh"
 grep -q '^# Version: 5.100$' "$ZM_DIR/ZapretManager_LuCI.sh"
 sh -n "$ZM_DIR/ZapretManager_LuCI.sh"
+sh -n files/etc/init.d/zm-firstboot
+sh -n files/etc/uci-defaults/31-luci-defaults-ru
+sh -n files/etc/uci-defaults/99-zm-firstboot
+test -s files/etc/config/https-dns-proxy
+test -s files/etc/config/uhttpd
 gzip -9 "$ZM_DIR/ZapretManager_LuCI.sh"
 
 # Ensure first-boot scripts and init service are executable in the root overlay.
