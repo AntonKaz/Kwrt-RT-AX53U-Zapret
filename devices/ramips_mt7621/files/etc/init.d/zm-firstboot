@@ -12,9 +12,14 @@ start_service() {
 		INSTALLER=/tmp/ZapretManager_LuCI.sh
 		LOG=/root/zapret-manager-firstboot.log
 		BACKEND=/opt/zapret-manager-luci/backend.sh
+		UI_ARCHIVE=/opt/zapret-manager-luci/ui.tgz
+		UI_MODE=/opt/zapret-manager-luci/state/ui.ram
+
+		# Let the initial boot, ubus and web services settle before installation.
+		sleep 30
 
 		while [ ! -e "$MARKER" ]; do
-			if [ -x "$BACKEND" ]; then
+			if [ -x "$BACKEND" ] && [ -s "$UI_ARCHIVE" ] && grep -qx light "$UI_MODE" 2>/dev/null; then
 				touch "$MARKER"
 				break
 			fi
@@ -22,7 +27,7 @@ start_service() {
 			if [ -s "$ARCHIVE" ] && command -v gzip >/dev/null 2>&1; then
 				if gzip -dc "$ARCHIVE" > "$INSTALLER" 2>/dev/null && sh -n "$INSTALLER" 2>/dev/null; then
 					logger -t zm-firstboot "Installing Zapret Manager in persistent light mode"
-					if sh "$INSTALLER" light >> "$LOG" 2>&1 && [ -x "$BACKEND" ] && [ -s /opt/zapret-manager-luci/ui.tgz ]; then
+					if sh "$INSTALLER" light >> "$LOG" 2>&1 && [ -x "$BACKEND" ] && [ -s "$UI_ARCHIVE" ] && grep -qx light "$UI_MODE" 2>/dev/null; then
 						touch "$MARKER"
 						rm -f "$INSTALLER"
 						logger -t zm-firstboot "Zapret Manager installed; LuCI menu and Web UI are ready"
