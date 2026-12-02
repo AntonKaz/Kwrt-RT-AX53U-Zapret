@@ -2,6 +2,7 @@
 # LuCI itself is served by nginx in this firmware. Reserve uhttpd for the
 # Zapret Manager's separate Web UI on port 7788, including on sysupgrade
 # where an older uhttpd configuration may have been preserved.
+uci -q set uhttpd.main.enabled='0'
 uci -q delete uhttpd.main.listen_http
 uci -q delete uhttpd.main.listen_https
 uci -q commit uhttpd

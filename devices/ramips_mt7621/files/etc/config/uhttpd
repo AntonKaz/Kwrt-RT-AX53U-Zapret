@@ -1,4 +1,5 @@
 config uhttpd 'main'
+	option enabled '0'
 	option home '/www'
 	option rfc1918_filter '1'
 	option max_requests '3'
