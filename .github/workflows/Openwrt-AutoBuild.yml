@@ -35,13 +35,13 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    
+
     name: Build ${{matrix.target}}
     strategy:
       fail-fast: false
       matrix:
         target: ["${{ github.event.inputs.target || github.event.client_payload.target }}"]
-        
+
     steps:
     - name: Checkout
       uses: actions/checkout@main
@@ -217,15 +217,39 @@ jobs:
 
     - name: Compile the firmware
       id: compile
+      shell: bash
       run: |
+        set -o pipefail
         shopt -s extglob
         df -hT
         cd openwrt
         echo -e "$(($(nproc)+1)) thread compile"
-        make -j$(($(nproc)+1)) || { log=$(mktemp);make V=s &>$log; } || { tail -50 $log; curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=❌ OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译失败 😂" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage";df -hT;exit 1; }
+        if make -j$(($(nproc)+1)); then
+          echo "Parallel build succeeded."
+        else
+          echo "::warning::Parallel build failed; retrying serially with full verbose output."
+          BUILD_LOG="$GITHUB_WORKSPACE/build-verbose.log"
+          if make -j1 V=s 2>&1 | tee "$BUILD_LOG"; then
+            echo "Verbose serial build succeeded."
+          else
+            echo "::error::Verbose serial build failed. Last 250 log lines follow."
+            tail -n 250 "$BUILD_LOG"
+            df -hT
+            exit 1
+          fi
+        fi
         rm -rf staging_dir/toolchain-*/bin/*openwrt-linux-musl-lto-dump
         rm -rf staging_dir/toolchain-*/initial
         df -hT
+
+    - name: Upload build diagnostics
+      if: always() && hashFiles('build-verbose.log') != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-log-${{ matrix.target }}
+        path: build-verbose.log
+        if-no-files-found: ignore
+        retention-days: 7
 
     - name: Organize files
       id: organize
@@ -281,7 +305,7 @@ jobs:
         name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
         tag_name: ${{ env.date }}_${{matrix.target}}
         body_path: release.txt
-    
+
     - name: WeChat notification
       continue-on-error: true
       if: env.SCKEY
