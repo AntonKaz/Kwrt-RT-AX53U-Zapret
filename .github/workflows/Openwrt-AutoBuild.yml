@@ -296,13 +296,13 @@ jobs:
           echo "doh=AdGuard"
           echo "luci_language=ru"
         } | tee firmware-manifest.txt
-        echo "FIRMWARE_IMAGE=$IMAGE" >> "$GITHUB_ENV"
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
     - name: Upload RT-AX53U sysupgrade image
       uses: actions/upload-artifact@v4
       with:
         name: ASUS_RT-AX53U_sysupgrade
-        path: ${{ env.FIRMWARE_IMAGE }}
+        path: ${{ steps.verify_firmware.outputs.image }}
         if-no-files-found: error
         retention-days: 14
 
