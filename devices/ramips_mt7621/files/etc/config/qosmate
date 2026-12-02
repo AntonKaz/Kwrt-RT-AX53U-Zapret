@@ -6,6 +6,7 @@ config settings 'settings'
 	option DOWNRATE '270000'
 	option UPRATE '90000'
 	option ROOT_QDISC 'hfsc'
+	option profile 'gaming'
 
 config advanced 'advanced'
 	option PRESERVE_CONFIG_FILES '1'

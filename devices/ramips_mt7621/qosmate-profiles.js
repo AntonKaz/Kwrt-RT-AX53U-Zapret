@@ -8,17 +8,14 @@
 function validIPv4(value) {
     if (!value)
         return true;
-    var parts = value.split('/');
-    if (parts.length > 2)
-        return false;
-    var octets = parts[0].split('.');
+    var octets = value.split('.');
     if (octets.length !== 4)
         return false;
     for (var i = 0; i < octets.length; i++) {
         if (!/^\d{1,3}$/.test(octets[i]) || Number(octets[i]) > 255)
             return false;
     }
-    return parts.length === 1 || (/^\d{1,2}$/.test(parts[1]) && Number(parts[1]) <= 32);
+    return true;
 }
 
 return view.extend({
@@ -120,7 +117,7 @@ return view.extend({
             o.placeholder = 'Например, 192.168.1.100';
             o.rmempty = true;
             o.validate = function(section, value) {
-                return validIPv4(value) || 'Укажи корректный IPv4-адрес или CIDR-маску.';
+                return validIPv4(value) || 'Укажи один корректный IPv4-адрес.';
             };
 
             o = s.option(form.Value, 'torrent_device_ip', 'IP устройства с торрентами',
@@ -129,7 +126,7 @@ return view.extend({
             o.placeholder = 'Например, 192.168.1.110';
             o.rmempty = true;
             o.validate = function(section, value) {
-                return validIPv4(value) || 'Укажи корректный IPv4-адрес или CIDR-маску.';
+                return validIPv4(value) || 'Укажи один корректный IPv4-адрес.';
             };
 
             o = s.option(form.Value, 'video_device_ip', 'IP устройства для видео',

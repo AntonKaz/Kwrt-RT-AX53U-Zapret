@@ -302,6 +302,7 @@ jobs:
         grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
         grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
         grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
         grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
         test -s openwrt/package/luci-app-qosmate/Makefile
         test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po

@@ -66,6 +66,7 @@ test -s package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.jso
 grep -q '"path": "qosmate/profiles"' package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
 test -s package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
 test -s package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+grep -q 'luci.qosmate_stats' package/luci-app-qosmate/Makefile
 test -s package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
 
 
