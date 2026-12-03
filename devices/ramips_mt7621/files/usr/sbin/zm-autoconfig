@@ -111,8 +111,11 @@ configure_strategy_autotest() {
 
     if [ ! -f "$STATE/strategy-initial.done" ]; then
         log "Starting the first provider-specific strategy test"
-        run_job strategy_test 5400 test_action auto_run || return 1
-        touch "$STATE/strategy-initial.done"
+        if run_job strategy_test 5400 test_action auto_run; then
+            touch "$STATE/strategy-initial.done"
+        else
+            log "Initial strategy test is pending; Telegram proxy setup will continue independently"
+        fi
     fi
     return 0
 }
@@ -192,6 +195,12 @@ while :; do
             sleep 900
             continue
         fi
+    fi
+
+    if [ ! -f "$STATE/strategy-initial.done" ]; then
+        log "Telegram proxy is ready; waiting 15 minutes before retrying the provider-specific strategy test"
+        sleep 900
+        continue
     fi
 
     log "All first-boot network services are configured"
