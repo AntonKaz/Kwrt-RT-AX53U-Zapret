@@ -74,12 +74,15 @@ run_job() {
 
 install_zapret() {
     if [ -x /etc/init.d/zapret ] && [ -s /etc/config/zapret ]; then
-        /etc/init.d/zapret enable >/dev/null 2>&1 || true
-        /etc/init.d/zapret start >/dev/null 2>&1 || true
+        log "Using the Zapret engine already included in the firmware"
+        "$BACKEND" strategy_set_v v7 >> "$LOG" 2>&1 || return 1
+        "$BACKEND" game_set 1 >> "$LOG" 2>&1 || return 1
+        /etc/init.d/zapret enable >/dev/null 2>&1 || return 1
+        /etc/init.d/zapret restart >/dev/null 2>&1 || return 1
         return 0
     fi
 
-    log "Installing and configuring Zapret (base v7 + game Gv1)"
+    log "Zapret is absent from the image; installing through Zapret Manager"
     run_job install_zapret 3600 zapret_action install || return 1
 
     [ -x /etc/init.d/zapret ] && [ -s /etc/config/zapret ] || {
@@ -157,8 +160,6 @@ install_telegram_proxy() {
 
 while :; do
     [ -x "$BACKEND" ] || { log "Waiting for Zapret Manager backend"; sleep 900; continue; }
-    wait_online || { log "WAN/DNS is not ready; retrying in 15 minutes"; sleep 900; continue; }
-
     if [ ! -f "$STATE/zapret.done" ]; then
         if install_zapret; then
             touch "$STATE/zapret.done"
