@@ -1,5 +1,5 @@
 #!/bin/sh
 uci -q set luci.main.lang='ru'
-uci -q set luci.main.mediaurlbase='/luci-static/aerowrt'
+uci -q set luci.main.mediaurlbase='/luci-static/asus'
 uci -q commit luci
 exit 0

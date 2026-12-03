@@ -93,16 +93,16 @@ grep -q 'luci.qosmate_stats' package/luci-app-qosmate/Makefile
 test -s package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
 
 
-# Build the ASUSWRT-inspired AeroWRT theme from a pinned upstream revision.
+# Build the selected ASUS Original-style LuCI theme from a pinned upstream revision.
 THEME_TMP="$(mktemp -d)"
-git init "$THEME_TMP/aerowrt"
-git -C "$THEME_TMP/aerowrt" remote add origin https://github.com/stevenke1981/openwrt-asus-theme.git
-git -C "$THEME_TMP/aerowrt" fetch --depth 1 origin 315b674ef1f7757f79d0f20ca756cf7774cb0041
-git -C "$THEME_TMP/aerowrt" checkout --detach FETCH_HEAD
-rm -rf package/luci-theme-aerowrt
-mkdir -p package/luci-theme-aerowrt
-cp -a "$THEME_TMP/aerowrt/." package/luci-theme-aerowrt/
-rm -rf package/luci-theme-aerowrt/.git
+git init "$THEME_TMP/asus"
+git -C "$THEME_TMP/asus" remote add origin https://github.com/FUjr/luci-theme-asus.git
+git -C "$THEME_TMP/asus" fetch --depth 1 origin 6d619ab4fbbd5dc62e7553abe9a9cf82000efb1c
+git -C "$THEME_TMP/asus" checkout --detach FETCH_HEAD
+rm -rf package/luci-theme-asus
+mkdir -p package/luci-theme-asus
+cp -a "$THEME_TMP/asus/." package/luci-theme-asus/
+rm -rf package/luci-theme-asus/.git
 rm -rf "$THEME_TMP"
 
 # Embed the full Zapret Manager installer from a pinned upstream revision.
