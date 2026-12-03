@@ -39,12 +39,20 @@ run_job() {
     timeout="$2"
     shift 2
 
-    "$BACKEND" "$@" >> "$LOG" 2>&1 || {
-        log "Command failed: $*"
-        return 1
-    }
-
     joblog="/tmp/zapret-manager-luci/$job.log"
+    status="$("$BACKEND" job_status "$job" 2>/dev/null)"
+    case "$status" in
+        *'"running":true'*)
+            log "Job $job is already running; waiting for its result"
+            ;;
+        *)
+            "$BACKEND" "$@" >> "$LOG" 2>&1 || {
+                log "Command failed: $*"
+                return 1
+            }
+            ;;
+    esac
+
     elapsed=0
     while [ "$elapsed" -lt "$timeout" ]; do
         if [ -f "$joblog" ] && grep -q '^__DONE__' "$joblog"; then
