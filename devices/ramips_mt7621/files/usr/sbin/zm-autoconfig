@@ -1,0 +1,179 @@
+#!/bin/sh
+# Install and configure the services after the Manager backend is available.
+set -u
+
+BACKEND=/opt/zapret-manager-luci/backend.sh
+STATE=/etc/zm-firstboot
+LOG=/root/zapret-manager-firstboot.log
+mkdir -p "$STATE"
+
+log() {
+    logger -t zm-autoconfig "$*"
+    printf '%s %s\n' "$(date '+%F %T' 2>/dev/null)" "$*" >> "$LOG"
+}
+
+wait_online() {
+    n=0
+    while [ "$n" -lt 60 ]; do
+        if curl -fsS --connect-timeout 5 --max-time 10 https://github.com/robots.txt -o /dev/null 2>/dev/null; then
+            return 0
+        fi
+        n=$((n + 1))
+        sleep 10
+    done
+    return 1
+}
+
+run_job() {
+    job="$1"
+    timeout="$2"
+    shift 2
+
+    "$BACKEND" "$@" >> "$LOG" 2>&1 || {
+        log "Command failed: $*"
+        return 1
+    }
+
+    joblog="/tmp/zapret-manager-luci/$job.log"
+    elapsed=0
+    while [ "$elapsed" -lt "$timeout" ]; do
+        if [ -f "$joblog" ] && grep -q '^__DONE__' "$joblog"; then
+            rc="$(grep '^__DONE__' "$joblog" | tail -n 1 | awk '{print $2}')"
+            [ "$rc" = 0 ] || {
+                log "Job $job finished with exit code ${rc:-unknown}"
+                tail -n 60 "$joblog" >> "$LOG" 2>/dev/null
+                return 1
+            }
+            return 0
+        fi
+        sleep 5
+        elapsed=$((elapsed + 5))
+    done
+
+    log "Timed out waiting for job $job"
+    return 1
+}
+
+install_zapret() {
+    if [ -x /etc/init.d/zapret ] && [ -s /etc/config/zapret ]; then
+        /etc/init.d/zapret enable >/dev/null 2>&1 || true
+        /etc/init.d/zapret start >/dev/null 2>&1 || true
+        return 0
+    fi
+
+    log "Installing and configuring Zapret (base v7 + game Gv1)"
+    run_job install_zapret 3600 zapret_action install || return 1
+
+    [ -x /etc/init.d/zapret ] && [ -s /etc/config/zapret ] || {
+        log "Zapret install job completed but service/config is missing"
+        return 1
+    }
+
+    /etc/init.d/zapret enable >/dev/null 2>&1 || return 1
+    /etc/init.d/zapret restart >/dev/null 2>&1 || return 1
+    return 0
+}
+
+configure_strategy_autotest() {
+    if [ -f "$STATE/strategy-autotest.done" ]; then
+        return 0
+    fi
+
+    # Daily provider-specific retest: V-strategies plus the separate YouTube set.
+    # 04:17 is router-local time; no VPN is applied to game traffic.
+    log "Enabling daily automatic strategy selection (V + YouTube)"
+    "$BACKEND" test_action auto_set '04:17|v|on' >> "$LOG" 2>&1 || return 1
+    touch "$STATE/strategy-autotest.done"
+
+    if [ ! -f "$STATE/strategy-initial.done" ]; then
+        log "Starting the first provider-specific strategy test"
+        run_job strategy_test 5400 test_action auto_run || return 1
+        touch "$STATE/strategy-initial.done"
+    fi
+    return 0
+}
+
+install_telegram_proxy() {
+    if [ -x /usr/bin/tg-ws-proxy-rs ] && [ -x /etc/init.d/tg-ws-proxy-rs ]; then
+        /etc/init.d/tg-ws-proxy-rs enable >/dev/null 2>&1 || true
+        /etc/init.d/tg-ws-proxy-rs restart >/dev/null 2>&1 || true
+        pidof tg-ws-proxy-rs >/dev/null 2>&1 && return 0
+    fi
+
+    log "Installing the MIPSel TG WS Proxy Rust build"
+    run_job tg_install_rust 1800 tg_action rust:install || return 1
+
+    [ -x /usr/bin/tg-ws-proxy-rs ] && [ -x /etc/init.d/tg-ws-proxy-rs ] || return 1
+    /etc/init.d/tg-ws-proxy-rs enable >/dev/null 2>&1 || return 1
+    /etc/init.d/tg-ws-proxy-rs restart >/dev/null 2>&1 || return 1
+    sleep 3
+    pidof tg-ws-proxy-rs >/dev/null 2>&1 || {
+        log "TG WS Proxy binary installed but the process did not start"
+        return 1
+    }
+
+    # Permit access from the trusted LAN only; WAN remains blocked by its zone policy.
+    uci -q get firewall.tg_ws_proxy_lan >/dev/null 2>&1 || uci set firewall.tg_ws_proxy_lan='rule'
+    uci set firewall.tg_ws_proxy_lan.name='Allow-TG-WS-Proxy-from-LAN'
+    uci set firewall.tg_ws_proxy_lan.src='lan'
+    uci set firewall.tg_ws_proxy_lan.proto='tcp'
+    uci set firewall.tg_ws_proxy_lan.dest_port='2443'
+    uci set firewall.tg_ws_proxy_lan.target='ACCEPT'
+    uci commit firewall
+    /etc/init.d/firewall reload >/dev/null 2>&1 || true
+
+    # Keep the connection details in a root-readable file; the Manager UI also displays them.
+    secret="$(cat /etc/tg-ws-proxy-rs.secret 2>/dev/null)"
+    if [ -n "$secret" ]; then
+        umask 077
+        {
+            echo "Telegram MTProto proxy for devices connected to this LAN"
+            echo "Server: 192.168.1.1"
+            echo "Port: 2443"
+            echo "Secret: $secret"
+            echo "Telegram link: tg://proxy?server=192.168.1.1&port=2443&secret=$secret"
+            echo "This private LAN address works only while the device is connected to this router."
+        } > /root/telegram-proxy.txt
+        chmod 0600 /root/telegram-proxy.txt
+    fi
+    return 0
+}
+
+while :; do
+    [ -x "$BACKEND" ] || { log "Waiting for Zapret Manager backend"; sleep 900; continue; }
+    wait_online || { log "WAN/DNS is not ready; retrying in 15 minutes"; sleep 900; continue; }
+
+    if [ ! -f "$STATE/zapret.done" ]; then
+        if install_zapret; then
+            touch "$STATE/zapret.done"
+            log "Zapret installed, enabled and verified"
+        else
+            log "Zapret setup failed; retrying in 15 minutes"
+            sleep 900
+            continue
+        fi
+    fi
+
+    if [ ! -f "$STATE/strategy-autotest.done" ] || [ ! -f "$STATE/strategy-initial.done" ]; then
+        if ! configure_strategy_autotest; then
+            log "Strategy setup/test failed; retrying in 15 minutes"
+            sleep 900
+            continue
+        fi
+        log "Provider-specific strategy auto-selection configured"
+    fi
+
+    if [ ! -f "$STATE/telegram-proxy.done" ]; then
+        if install_telegram_proxy; then
+            touch "$STATE/telegram-proxy.done"
+            log "TG WS Proxy Rust is running on TCP port 2443 (LAN only)"
+        else
+            log "Telegram proxy setup failed; retrying in 15 minutes"
+            sleep 900
+            continue
+        fi
+    fi
+
+    log "All first-boot network services are configured"
+    exit 0
+done
