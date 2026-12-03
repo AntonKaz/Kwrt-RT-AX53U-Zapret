@@ -1,5 +1,7 @@
 #!/bin/bash
-set -e
+set -Eeuo pipefail
+trap 'rc=$?; echo "::error::RT-AX53U custom configuration failed at line ${LINENO} (exit ${rc})"; exit "$rc"' ERR
+set -x
 
 shopt -s extglob
 
@@ -58,8 +60,18 @@ with open(p, "w", encoding="utf-8") as f:
     json.dump(menu, f, ensure_ascii=False, indent=4)
     f.write("\n")
 PY
-test -s package/qosmate/Makefile
-test -s package/luci-app-qosmate/Makefile
+# Fail with an explicit path instead of a silent test(1) exit.
+for required in \
+  package/qosmate/Makefile \
+  package/luci-app-qosmate/Makefile \
+  package/luci-app-qosmate/po/ru/qosmate.po \
+  package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js \
+  package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json \
+  package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate \
+  package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats \
+  package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json; do
+  test -s "$required" || { echo "::error::Required QoSmate file missing or empty: $required"; exit 1; }
+done
 test -s package/luci-app-qosmate/po/ru/qosmate.po
 test -s package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
 test -s package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
