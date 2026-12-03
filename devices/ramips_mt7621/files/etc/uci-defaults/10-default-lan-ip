@@ -1,0 +1,7 @@
+#!/bin/sh
+# Restore the project default LAN address on a fresh install or factory reset.
+# This runs as a UCI-defaults script before the network is brought up.
+uci -q set network.lan.ipaddr='192.168.1.1'
+uci -q set network.lan.netmask='255.255.255.0'
+uci -q commit network
+exit 0

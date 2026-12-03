@@ -1,0 +1,473 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "QoSmate Settings"
+msgstr "Настройки QoSmate"
+
+msgid "QoSmate HFSC Settings"
+msgstr "Настройки HFSC QoSmate"
+
+msgid "QoSmate CAKE Settings"
+msgstr "Настройки CAKE QoSmate"
+
+msgid "QoSmate Advanced Settings"
+msgstr "Дополнительные настройки QoSmate"
+
+msgid "QoSmate Rules"
+msgstr "Правила QoSmate"
+
+msgid "QoSmate IP Sets"
+msgstr "IP-наборы QoSmate"
+
+msgid "QoSmate Rate Limits"
+msgstr "Ограничения скорости QoSmate"
+
+msgid "QoSmate Custom Rules"
+msgstr "Пользовательские правила QoSmate"
+
+msgid "QoSmate Connections"
+msgstr "Соединения QoSmate"
+
+msgid "Basic Settings"
+msgstr "Основные настройки"
+
+msgid "General Settings"
+msgstr "Общие настройки"
+
+msgid "General Information"
+msgstr "Общая информация"
+
+msgid "Service Status & Control"
+msgstr "Состояние и управление службой"
+
+msgid "Service Control"
+msgstr "Управление службой"
+
+msgid "Service Status"
+msgstr "Состояние службы"
+
+msgid "Enabled"
+msgstr "Включено"
+
+msgid "Enable"
+msgstr "Включить"
+
+msgid "Disable"
+msgstr "Отключить"
+
+msgid "Start"
+msgstr "Запустить"
+
+msgid "Stop"
+msgstr "Остановить"
+
+msgid "Restart"
+msgstr "Перезапустить"
+
+msgid "Apply and Reload"
+msgstr "Применить и перезагрузить"
+
+msgid "Update Settings"
+msgstr "Обновить настройки"
+
+msgid "WAN Interface"
+msgstr "WAN-интерфейс"
+
+msgid "Select the WAN interface"
+msgstr "Выберите WAN-интерфейс"
+
+msgid "Download Rate (kbps)"
+msgstr "Скорость загрузки (кбит/с)"
+
+msgid "Upload Rate (kbps)"
+msgstr "Скорость отдачи (кбит/с)"
+
+msgid "Download Bandwidth"
+msgstr "Пропускная способность загрузки"
+
+msgid "Upload Bandwidth"
+msgstr "Пропускная способность отдачи"
+
+msgid "Root Queueing Discipline"
+msgstr "Корневая дисциплина очередей"
+
+msgid "Select the root queueing discipline"
+msgstr "Выберите корневую дисциплину очередей"
+
+msgid "HFSC"
+msgstr "HFSC"
+
+msgid "CAKE"
+msgstr "CAKE"
+
+msgid "Hybrid"
+msgstr "Гибридный режим"
+
+msgid "HTB (Experimental)"
+msgstr "HTB (экспериментальный режим)"
+
+msgid "HFSC Settings"
+msgstr "Настройки HFSC"
+
+msgid "CAKE Settings"
+msgstr "Настройки CAKE"
+
+msgid "Advanced Settings"
+msgstr "Дополнительные настройки"
+
+msgid "Game Queue Discipline"
+msgstr "Дисциплина очереди игрового трафика"
+
+msgid "Game Upload (kbps)"
+msgstr "Игровой трафик: отдача (кбит/с)"
+
+msgid "Game Download (kbps)"
+msgstr "Игровой трафик: загрузка (кбит/с)"
+
+msgid "Non-Game Queue Discipline"
+msgstr "Дисциплина очереди остального трафика"
+
+msgid "Non-Game QDisc Options"
+msgstr "Параметры очереди остального трафика"
+
+msgid "Realtime Gaming"
+msgstr "Игровой трафик в реальном времени"
+
+msgid "Gaming Device IP (optional)"
+msgstr "IP игрового устройства (необязательно)"
+
+msgid "Bandwidth reserved for realtime upload traffic"
+msgstr "Полоса пропускания для игрового трафика на отдачу"
+
+msgid "Bandwidth reserved for realtime download traffic"
+msgstr "Полоса пропускания для игрового трафика на загрузку"
+
+msgid "Auto Setup"
+msgstr "Автоматическая настройка"
+
+msgid "Start Auto Setup"
+msgstr "Запустить автоматическую настройку"
+
+msgid "This will run a speed test and configure QoSmate automatically."
+msgstr "Будет выполнен тест скорости и автоматическая настройка QoSmate."
+
+msgid "Please wait while the auto setup is in progress..."
+msgstr "Подождите, выполняется автоматическая настройка..."
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Rules"
+msgstr "Правила"
+
+msgid "Custom Rules"
+msgstr "Пользовательские правила"
+
+msgid "IP Sets"
+msgstr "IP-наборы"
+
+msgid "Rate Limits"
+msgstr "Ограничения скорости"
+
+msgid "Connections"
+msgstr "Соединения"
+
+msgid "Statistics"
+msgstr "Статистика"
+
+msgid "Advanced"
+msgstr "Дополнительно"
+
+msgid "Download Speed"
+msgstr "Скорость загрузки"
+
+msgid "Upload Speed"
+msgstr "Скорость отдачи"
+
+msgid "Latency"
+msgstr "Задержка"
+
+msgid "Throughput"
+msgstr "Пропускная способность"
+
+msgid "Priority"
+msgstr "Приоритет"
+
+msgid "Protocol"
+msgstr "Протокол"
+
+msgid "Source IP"
+msgstr "IP-адрес источника"
+
+msgid "Destination IP"
+msgstr "IP-адрес назначения"
+
+msgid "Source port"
+msgstr "Порт источника"
+
+msgid "Destination port"
+msgstr "Порт назначения"
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "Description"
+msgstr "Описание"
+
+msgid "Enable counter"
+msgstr "Включить счётчик"
+
+msgid "Enable trace"
+msgstr "Включить трассировку"
+
+msgid "Low Priority"
+msgstr "Низкий приоритет"
+
+msgid "High Priority (Realtime)"
+msgstr "Высокий приоритет (реальное время)"
+
+msgid "Bulk"
+msgstr "Фоновый трафик"
+
+msgid "Bulk (Lowest Priority)"
+msgstr "Фоновый трафик (самый низкий приоритет)"
+
+msgid "Voice (Highest Priority)"
+msgstr "Голосовой трафик (высший приоритет)"
+
+msgid "Video"
+msgstr "Видео"
+
+msgid "Best Effort"
+msgstr "Обычный трафик"
+
+msgid "Game Queue Discipline:"
+msgstr "Дисциплина очереди игрового трафика:"
+
+msgid "Select the queueing discipline for non-realtime traffic"
+msgstr "Выберите дисциплину очередей для обычного трафика"
+
+msgid "Configure HFSC settings for QoSmate."
+msgstr "Настройте параметры HFSC для QoSmate."
+
+msgid "No data available"
+msgstr "Нет данных"
+
+msgid "No QoS statistics available. Make sure QoSmate is running."
+msgstr "Статистика QoS недоступна. Проверьте, запущена ли служба QoSmate."
+
+msgid "QoSmate restarted"
+msgstr "QoSmate перезапущен"
+
+msgid "QoSmate started"
+msgstr "QoSmate запущен"
+
+msgid "QoSmate stopped"
+msgstr "QoSmate остановлен"
+
+msgid "Failed to save settings or restart QoSmate:"
+msgstr "Не удалось сохранить настройки или перезапустить QoSmate:"
+
+msgid "Failed to save settings or update QoSmate service:"
+msgstr "Не удалось сохранить настройки или обновить службу QoSmate:"
+
+msgid "Must be a non-negative integer or empty"
+msgstr "Введите неотрицательное целое число или оставьте поле пустым"
+
+msgid "Invalid rates for HFSC. Please set non-zero values manually."
+msgstr "Недопустимые скорости для HFSC. Укажите ненулевые значения вручную."
+
+msgid "Update Channel"
+msgstr "Канал обновлений"
+
+msgid "Release (stable)"
+msgstr "Стабильный выпуск"
+
+msgid "Update Now"
+msgstr "Обновить сейчас"
+
+msgid "Update QoSmate"
+msgstr "Обновить QoSmate"
+
+msgid "Version Information"
+msgstr "Информация о версии"
+
+msgid "Current Update Channels"
+msgstr "Текущие каналы обновлений"
+
+msgid "Backend"
+msgstr "Серверная часть"
+
+msgid "Frontend"
+msgstr "Интерфейс"
+
+msgid "Egress (Upload)"
+msgstr "Исходящий трафик (отдача)"
+
+msgid "Ingress (Download)"
+msgstr "Входящий трафик (загрузка)"
+
+msgid "ACK Filter (Egress)"
+msgstr "Фильтр ACK (исходящий трафик)"
+
+msgid "Host Isolation"
+msgstr "Изоляция устройств"
+
+msgid "NAT (Egress)"
+msgstr "NAT (исходящий трафик)"
+
+msgid "NAT (Ingress)"
+msgstr "NAT (входящий трафик)"
+
+msgid "Wash DSCP Egress"
+msgstr "Сбрасывать DSCP исходящего трафика"
+
+msgid "Wash DSCP Ingress"
+msgstr "Сбрасывать DSCP входящего трафика"
+
+msgid "Max Connections:"
+msgstr "Максимум соединений:"
+
+msgid "Target Devices"
+msgstr "Целевые устройства"
+
+msgid "Dynamic Bandwidth (Autorate)"
+msgstr "Динамическое управление полосой (Autorate)"
+
+msgid "Enable Autorate"
+msgstr "Включить Autorate"
+
+msgid "Autorate Settings"
+msgstr "Настройки Autorate"
+
+msgid "Autorate Status"
+msgstr "Состояние Autorate"
+
+msgid "Measurement Interval (ms)"
+msgstr "Интервал измерения (мс)"
+
+msgid "Latency Increase Threshold (ms)"
+msgstr "Порог увеличения задержки (мс)"
+
+msgid "Latency Decrease Threshold (ms)"
+msgstr "Порог уменьшения задержки (мс)"
+
+msgid "Set the Round Trip Time"
+msgstr "Укажите время кругового прохождения пакета"
+
+msgid "Packet Loss Percentage"
+msgstr "Процент потери пакетов"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Update"
+msgstr "Обновить"
+
+msgid "Error"
+msgstr "Ошибка"
+
+msgid "ERROR"
+msgstr "ОШИБКА"
+
+msgid "UNKNOWN"
+msgstr "НЕИЗВЕСТНО"
+
+msgid "Disabled"
+msgstr "Отключено"
+
+msgid "Not available"
+msgstr "Недоступно"
+
+msgid "Not detected"
+msgstr "Не обнаружено"
+
+msgid "Not set"
+msgstr "Не задано"
+
+msgid "No activity"
+msgstr "Нет активности"
+
+msgid "Loading health check status..."
+msgstr "Загрузка состояния проверки работоспособности..."
+
+msgid "Please wait while the changes are being applied..."
+msgstr "Подождите, изменения применяются..."
+
+msgid "Please wait while the rules are being validated..."
+msgstr "Подождите, выполняется проверка правил..."
+
+msgid "Validate Rules"
+msgstr "Проверить правила"
+
+msgid "Validation Result"
+msgstr "Результат проверки"
+
+msgid "Rules validation successful."
+msgstr "Правила успешно проверены."
+
+msgid "Rules validation failed. Please check the validation result below."
+msgstr "Проверка правил не пройдена. Ознакомьтесь с результатом ниже."
+
+msgid "Source"
+msgstr "Источник"
+
+msgid "Destination"
+msgstr "Назначение"
+
+msgid "Family"
+msgstr "Семейство IP"
+
+msgid "Static"
+msgstr "Статический"
+
+msgid "Dynamic"
+msgstr "Динамический"
+
+msgid "IPv4"
+msgstr "IPv4"
+
+msgid "IPv6"
+msgstr "IPv6"
+
+msgid "TCP"
+msgstr "TCP"
+
+msgid "UDP"
+msgstr "UDP"
+
+msgid "ICMP"
+msgstr "ICMP"
+
+msgid "ICMPv6"
+msgstr "ICMPv6"
+
+msgid "Download:"
+msgstr "Загрузка:"
+
+msgid "Upload:"
+msgstr "Отдача:"
+
+msgid "Latency:"
+msgstr "Задержка:"
+
+msgid "Current limit:"
+msgstr "Текущий лимит:"
+
+msgid "No shaping active: both rates are 0"
+msgstr "Ограничение скорости не активно: обе скорости равны 0"
+
+msgid "Download shaping disabled (DOWNRATE=0)"
+msgstr "Ограничение загрузки отключено (DOWNRATE=0)"
+
+msgid "Upload shaping disabled (UPRATE=0)"
+msgstr "Ограничение отдачи отключено (UPRATE=0)"
+
