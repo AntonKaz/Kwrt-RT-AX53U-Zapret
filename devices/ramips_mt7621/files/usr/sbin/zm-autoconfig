@@ -77,7 +77,9 @@ install_zapret() {
         log "Using the Zapret engine already included in the firmware"
         "$BACKEND" strategy_set_v v7 >> "$LOG" 2>&1 || return 1
         "$BACKEND" game_set 1 >> "$LOG" 2>&1 || return 1
-        "$BACKEND" discord_set_dv 1 >> "$LOG" 2>&1 || return 1
+        if ! "$BACKEND" discord_set_dv 1 >> "$LOG" 2>&1; then
+            log "Discord Dv1 could not be applied; continuing with the main and gaming strategies"
+        fi
         /etc/init.d/zapret enable >/dev/null 2>&1 || return 1
         /etc/init.d/zapret restart >/dev/null 2>&1 || return 1
         return 0
