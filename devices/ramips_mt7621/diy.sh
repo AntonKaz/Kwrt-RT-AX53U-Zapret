@@ -23,12 +23,22 @@ git -C package/qosmate checkout --detach "$QOSMATE_BACKEND"
 git clone https://github.com/hudra0/luci-app-qosmate.git package/luci-app-qosmate
 git -C package/luci-app-qosmate checkout --detach "$QOSMATE_FRONTEND"
 sed -i 's/^PO_LANG:=de$/PO_LANG:=ru/' package/luci-app-qosmate/Makefile
-# Upstream Makefile omits the statistics RPC executable from installation.
-grep -q 'luci.qosmate_stats' package/luci-app-qosmate/Makefile || \
-  sed -i '/INSTALL_BIN .*luci.qosmate /a\	$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate_stats $(1)/usr/libexec/rpcd/' package/luci-app-qosmate/Makefile
-mkdir -p package/luci-app-qosmate/po/ru
+# Ensure translation and profile destinations exist before copying.
+mkdir -p package/luci-app-qosmate/po/ru package/luci-app-qosmate/htdocs/luci-static/resources/view
 cp "$SHELL_FOLDER/qosmate-ru.po" package/luci-app-qosmate/po/ru/qosmate.po
 cp "$SHELL_FOLDER/qosmate-profiles.js" package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+# Upstream omits the statistics RPC helper from its install recipe; add it deterministically.
+python3 - <<'PY'
+from pathlib import Path
+p = Path("package/luci-app-qosmate/Makefile")
+s = p.read_text(encoding="utf-8")
+stats = "\\t$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate_stats $(1)/usr/libexec/rpcd/"
+if "luci.qosmate_stats" not in s:
+    anchor = "\\t$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate $(1)/usr/libexec/rpcd/"
+    if anchor not in s:
+        raise SystemExit("Cannot find QoSmate RPC install line in frontend Makefile")
+    s = s.replace(anchor, anchor + "\\n" + stats, 1)
+p.write_text(s, encoding="utf-8")
 python3 - <<'PY'
 import json
 p = "package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json"
