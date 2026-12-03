@@ -75,17 +75,19 @@ run_job() {
 install_zapret() {
     if [ -x /etc/init.d/zapret ] && [ -s /etc/config/zapret ]; then
         log "Using the Zapret engine already included in the firmware"
-        "$BACKEND" strategy_set_v v7 >> "$LOG" 2>&1 || return 1
-        "$BACKEND" game_set 1 >> "$LOG" 2>&1 || return 1
-        if ! "$BACKEND" discord_set_dv 1 >> "$LOG" 2>&1; then
-            log "Discord Dv1 could not be applied; continuing with the main and gaming strategies"
+        if "$BACKEND" strategy_set_v v7 >> "$LOG" 2>&1 &&
+           "$BACKEND" game_set 1 >> "$LOG" 2>&1; then
+            if ! "$BACKEND" discord_set_dv 1 >> "$LOG" 2>&1; then
+                log "Discord Dv1 could not be applied; continuing with the main and gaming strategies"
+            fi
+            /etc/init.d/zapret enable >/dev/null 2>&1 || return 1
+            /etc/init.d/zapret restart >/dev/null 2>&1 || return 1
+            return 0
         fi
-        /etc/init.d/zapret enable >/dev/null 2>&1 || return 1
-        /etc/init.d/zapret restart >/dev/null 2>&1 || return 1
-        return 0
+        log "The bundled Zapret configuration could not be prepared; falling back to Manager repair"
     fi
 
-    log "Zapret is absent from the image; installing through Zapret Manager"
+    log "Installing or repairing Zapret through Zapret Manager"
     run_job install_zapret 3600 zapret_action install || return 1
 
     [ -x /etc/init.d/zapret ] && [ -s /etc/config/zapret ] || {
