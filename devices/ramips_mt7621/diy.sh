@@ -25,19 +25,23 @@ git -C package/luci-app-qosmate checkout --detach "$QOSMATE_FRONTEND"
 python3 - <<'PY'
 from pathlib import Path
 import re
-p = Path("package/luci-app-qosmate/Makefile")
-s = p.read_text(encoding="utf-8")
-# Replace the upstream language selector independent of whitespace or its old value.
-s, count = re.subn(r"(?m)^\\s*PO_LANG\\s*:?=\\s*[^\\r\\n]*$", "PO_LANG:=ru", s)
+
+makefile = Path("package/luci-app-qosmate/Makefile")
+source = makefile.read_text(encoding="utf-8")
+source, count = re.subn(
+    r"(?m)^\s*PO_LANG\s*:?=\s*[^\r\n]*$",
+    "PO_LANG:=ru",
+    source,
+)
 if count == 0:
     anchor = "include $(TOPDIR)/feeds/luci/luci.mk"
-    if anchor not in s:
-        raise SystemExit("QoSmate Makefile has no LuCI include anchor; cannot set Russian catalog safely")
-    s = s.replace(anchor, "PO_LANG:=ru\\n\\n" + anchor, 1)
-if len(re.findall(r"(?m)^PO_LANG:=ru$", s)) != 1:
-    raise SystemExit("Failed to enforce exactly one PO_LANG:=ru declaration")
-p.write_text(s, encoding="utf-8")
-print("QoSmate translation language fixed: PO_LANG:=ru")
+    if anchor not in source:
+        raise SystemExit("QoSmate Makefile: missing LuCI include anchor")
+    source = source.replace(anchor, "PO_LANG:=ru\n\n" + anchor, 1)
+if len(re.findall(r"(?m)^PO_LANG:=ru$", source)) != 1:
+    raise SystemExit("QoSmate Makefile: expected exactly one PO_LANG:=ru")
+makefile.write_text(source, encoding="utf-8")
+print("QoSmate Russian catalog selector verified")
 PY
 grep -q '^PO_LANG:=ru
 # Ensure translation and profile destinations exist before copying.
