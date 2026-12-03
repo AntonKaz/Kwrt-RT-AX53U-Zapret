@@ -7,6 +7,16 @@ STATE=/etc/zm-firstboot
 LOG=/root/zapret-manager-firstboot.log
 mkdir -p "$STATE"
 
+# Re-assert service startup on every boot, not only on the first install.
+if [ -f "$STATE/zapret.done" ] && [ -x /etc/init.d/zapret ]; then
+    /etc/init.d/zapret enable >/dev/null 2>&1 || true
+    /etc/init.d/zapret start >/dev/null 2>&1 || true
+fi
+if [ -f "$STATE/telegram-proxy.done" ] && [ -x /etc/init.d/tg-ws-proxy-rs ]; then
+    /etc/init.d/tg-ws-proxy-rs enable >/dev/null 2>&1 || true
+    /etc/init.d/tg-ws-proxy-rs start >/dev/null 2>&1 || true
+fi
+
 log() {
     logger -t zm-autoconfig "$*"
     printf '%s %s\n' "$(date '+%F %T' 2>/dev/null)" "$*" >> "$LOG"
