@@ -1,4 +1,4 @@
-# Integrated RT-AX53U build: AeroWRT, Zapret Manager and AdGuard DoH
+# Integrated RT-AX53U build: ASUS Original theme, Zapret Manager and AdGuard DoH
 #=================================================
 # https://github.com/P3TERX/Actions-OpenWrt
 # Description: Build OpenWrt using GitHub Actions
@@ -280,26 +280,20 @@ jobs:
         IMAGE="$(find "$TARGET_DIR" -maxdepth 1 -type f -name '*asus_rt-ax53u*squashfs-sysupgrade.bin' -print -quit)"
         test -n "$IMAGE" || { echo "::error::ASUS RT-AX53U sysupgrade image not found"; exit 1; }
 
-        require_config() {
-          if ! grep -qxF "$1" openwrt/.config; then
-            echo "::error::Required build option missing after defconfig: $1"
-            exit 1
-          fi
-        }
-        require_config 'CONFIG_TARGET_DEVICE_ramips_mt7621_DEVICE_asus_rt-ax53u=y'
-        require_config 'CONFIG_PACKAGE_zapret=y'
-        require_config 'CONFIG_PACKAGE_kmod-nft-queue=y'
-        require_config 'CONFIG_PACKAGE_luci-theme-asus=y'
-        require_config 'CONFIG_PACKAGE_https-dns-proxy=y'
-        require_config 'CONFIG_PACKAGE_luci-app-https-dns-proxy=y'
-        require_config 'CONFIG_LUCI_LANG_ru=y'
-        require_config 'CONFIG_PACKAGE_luci-mod-network=y'
-        require_config 'CONFIG_PACKAGE_uhttpd=y'
-        require_config 'CONFIG_PACKAGE_qosmate=y'
-        require_config 'CONFIG_PACKAGE_luci-app-qosmate=y'
-        require_config 'CONFIG_PACKAGE_kmod-sched-ctinfo=y'
-        require_config 'CONFIG_PACKAGE_kmod-ifb=y'
-        require_config 'CONFIG_PACKAGE_tc-full=y'
+        grep -q '^CONFIG_TARGET_DEVICE_ramips_mt7621_DEVICE_asus_rt-ax53u=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_zapret=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-nft-queue=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-theme-asus=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_https-dns-proxy=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-https-dns-proxy=y$' openwrt/.config
+        grep -q '^CONFIG_LUCI_LANG_ru=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-mod-network=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_uhttpd=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
 
         # QoSmate backend, packaged frontend, Russian catalog and profile selector.
         test -s openwrt/package/qosmate/Makefile
