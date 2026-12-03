@@ -32,13 +32,14 @@ python3 - <<'PY'
 from pathlib import Path
 p = Path("package/luci-app-qosmate/Makefile")
 s = p.read_text(encoding="utf-8")
-stats = "\\t$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate_stats $(1)/usr/libexec/rpcd/"
+stats = "\t$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate_stats $(1)/usr/libexec/rpcd/"
 if "luci.qosmate_stats" not in s:
-    anchor = "\\t$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate $(1)/usr/libexec/rpcd/"
+    anchor = "\t$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate $(1)/usr/libexec/rpcd/"
     if anchor not in s:
         raise SystemExit("Cannot find QoSmate RPC install line in frontend Makefile")
-    s = s.replace(anchor, anchor + "\\n" + stats, 1)
+    s = s.replace(anchor, anchor + "\n" + stats, 1)
 p.write_text(s, encoding="utf-8")
+PY
 python3 - <<'PY'
 import json
 p = "package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json"
