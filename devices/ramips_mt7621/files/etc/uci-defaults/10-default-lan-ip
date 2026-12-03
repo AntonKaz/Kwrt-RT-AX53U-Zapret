@@ -4,4 +4,9 @@
 uci -q set network.lan.ipaddr='192.168.1.1'
 uci -q set network.lan.netmask='255.255.255.0'
 uci -q commit network
+
+# Perm, Russia: UTC+5 (Asia/Yekaterinburg), including correct local cron time.
+uci -q set system.@system[0].zonename='Asia/Yekaterinburg'
+uci -q set system.@system[0].timezone='YEKT-5'
+uci -q commit system
 exit 0
