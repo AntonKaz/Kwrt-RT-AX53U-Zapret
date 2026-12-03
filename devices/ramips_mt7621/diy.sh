@@ -297,7 +297,48 @@ ZM_DIR="files/usr/share/zapret-manager"
 mkdir -p "$ZM_DIR"
 ZM_URL="https://raw.githubusercontent.com/StressOzz/Zapret-Manager/0d6d7306cd8f5609dbef3ab6d3163a8f0fe56f39/ZapretManager_LuCI.sh"
 curl -fL --retry 3 --connect-timeout 15 --max-time 240 "$ZM_URL" -o "$ZM_DIR/ZapretManager_LuCI.sh"
-grep -q '^# Version: 5.100$' "$ZM_DIR/ZapretManager_LuCI.sh"
+# Use the UPX-packed static MIPSel Rust proxy binary to reduce overlay-flash use.
+python3 - <<'PY'
+from pathlib import Path
+p = Path("files/usr/share/zapret-manager/ZapretManager_LuCI.sh")
+s = p.read_text(encoding="utf-8")
+old = 'mipsel*) echo "tg-ws-proxy-mipsel-unknown-linux-musl" ;;'
+new = 'mipsel*) echo "tg-ws-proxy-mipsel-unknown-linux-musl-upx" ;;'
+if s.count(old) != 1:
+    raise SystemExit("Zapret Manager: expected one MIPSel Rust asset selector")
+s = s.replace(old, new, 1)
+if s.count(new) != 1:
+    raise SystemExit("Zapret Manager: UPX MIPSel asset selector verification failed")
+p.write_text(s, encoding="utf-8")
+print("TG WS Proxy: UPX-packed MIPSel binary selected")
+PY
+grep -q '^# Version: 5.100sh -n "$ZM_DIR/ZapretManager_LuCI.sh"
+sh -n files/etc/init.d/zm-firstboot
+sh -n files/usr/sbin/zm-firstboot-run
+sh -n files/usr/sbin/zm-autoconfig
+test -s files/usr/sbin/zm-firstboot-run
+test -s files/usr/sbin/zm-autoconfig
+sh -n files/etc/uci-defaults/10-default-lan-ip
+sh -n files/etc/uci-defaults/31-luci-defaults-ru
+sh -n files/etc/uci-defaults/99-zm-firstboot
+sh -n files/etc/uci-defaults/60-enable-adguard-doh
+sh -n files/etc/uci-defaults/70-enable-qosmate
+test -s files/etc/uci-defaults/10-default-lan-ip
+test -s files/etc/config/https-dns-proxy
+test -s files/etc/config/qosmate
+gzip -9 "$ZM_DIR/ZapretManager_LuCI.sh"
+
+# Ensure first-boot scripts and init service are executable in the root overlay.
+chmod 0755 \
+  files/etc/init.d/zm-firstboot \
+  files/usr/sbin/zm-firstboot-run \
+  files/usr/sbin/zm-autoconfig \
+  files/etc/uci-defaults/10-default-lan-ip \
+  files/etc/uci-defaults/31-luci-defaults-ru \
+  files/etc/uci-defaults/99-zm-firstboot \
+  files/etc/uci-defaults/60-enable-adguard-doh \
+  files/etc/uci-defaults/70-enable-qosmate
+ "$ZM_DIR/ZapretManager_LuCI.sh"
 sh -n "$ZM_DIR/ZapretManager_LuCI.sh"
 sh -n files/etc/init.d/zm-firstboot
 sh -n files/usr/sbin/zm-firstboot-run
