@@ -1,0 +1,68 @@
+#!/bin/sh
+# First-boot bootstrap for Zapret Manager, Zapret and Telegram WS Proxy.
+set -u
+
+ARCHIVE=/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+INSTALLER=/tmp/ZapretManager_LuCI.sh
+BACKEND=/opt/zapret-manager-luci/backend.sh
+UI_ARCHIVE=/opt/zapret-manager-luci/ui.tgz
+UI_MODE=/opt/zapret-manager-luci/state/ui.ram
+MARKER=/etc/zm-firstboot.done
+LOG=/root/zapret-manager-firstboot.log
+
+log() {
+    logger -t zm-firstboot "$*"
+    printf '%s %s\n' "$(date '+%F %T' 2>/dev/null)" "$*" >> "$LOG"
+}
+
+manager_ready() {
+    [ -x "$BACKEND" ] &&
+    [ -s "$UI_ARCHIVE" ] &&
+    grep -qx light "$UI_MODE" 2>/dev/null
+}
+
+# Do not start the dependent configuration until WAN and DNS are usable.
+wait_online() {
+    n=0
+    while [ "$n" -lt 60 ]; do
+        if curl -fsS --connect-timeout 5 --max-time 10 https://github.com/robots.txt -o /dev/null 2>/dev/null; then
+            return 0
+        fi
+        n=$((n + 1))
+        sleep 10
+    done
+    return 1
+}
+
+sleep 30
+
+while ! manager_ready; do
+    if [ -s "$ARCHIVE" ] && command -v gzip >/dev/null 2>&1; then
+        if gzip -dc "$ARCHIVE" > "$INSTALLER" 2>/dev/null && sh -n "$INSTALLER" 2>/dev/null; then
+            log "Installing Zapret Manager in persistent light mode"
+            if sh "$INSTALLER" light >> "$LOG" 2>&1 && manager_ready; then
+                touch "$MARKER"
+                rm -f "$INSTALLER"
+                log "Zapret Manager installation verified"
+                break
+            fi
+        else
+            log "Embedded installer failed validation"
+        fi
+    else
+        log "Embedded installer archive is missing"
+    fi
+    log "Manager installation incomplete; retrying in 15 minutes"
+    sleep 900
+done
+
+touch "$MARKER"
+
+# The dependent setup has its own persistent checkpoints and retry handling.
+if [ -x /usr/sbin/zm-autoconfig ]; then
+    /usr/sbin/zm-autoconfig
+else
+    log "ERROR: /usr/sbin/zm-autoconfig is missing"
+    while [ ! -x /usr/sbin/zm-autoconfig ]; do sleep 900; done
+    /usr/sbin/zm-autoconfig
+fi
