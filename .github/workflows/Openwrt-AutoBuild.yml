@@ -311,7 +311,7 @@ jobs:
         grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
         test -s openwrt/package/luci-app-qosmate/Makefile
         test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
-        grep -q '^PO_LANG:=ru
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
         test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
         test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
         test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
