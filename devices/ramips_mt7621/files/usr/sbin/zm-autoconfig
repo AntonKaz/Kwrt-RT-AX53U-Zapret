@@ -94,14 +94,10 @@ configure_strategy_autotest() {
 }
 
 install_telegram_proxy() {
-    if [ -x /usr/bin/tg-ws-proxy-rs ] && [ -x /etc/init.d/tg-ws-proxy-rs ]; then
-        /etc/init.d/tg-ws-proxy-rs enable >/dev/null 2>&1 || true
-        /etc/init.d/tg-ws-proxy-rs restart >/dev/null 2>&1 || true
-        pidof tg-ws-proxy-rs >/dev/null 2>&1 && return 0
+    if [ ! -x /usr/bin/tg-ws-proxy-rs ] || [ ! -x /etc/init.d/tg-ws-proxy-rs ]; then
+        log "Installing the MIPSel TG WS Proxy Rust build"
+        run_job tg_install_rust 1800 tg_action rust:install || return 1
     fi
-
-    log "Installing the MIPSel TG WS Proxy Rust build"
-    run_job tg_install_rust 1800 tg_action rust:install || return 1
 
     [ -x /usr/bin/tg-ws-proxy-rs ] && [ -x /etc/init.d/tg-ws-proxy-rs ] || return 1
     /etc/init.d/tg-ws-proxy-rs enable >/dev/null 2>&1 || return 1
@@ -124,18 +120,20 @@ install_telegram_proxy() {
 
     # Keep the connection details in a root-readable file; the Manager UI also displays them.
     secret="$(cat /etc/tg-ws-proxy-rs.secret 2>/dev/null)"
-    if [ -n "$secret" ]; then
-        umask 077
-        {
-            echo "Telegram MTProto proxy for devices connected to this LAN"
-            echo "Server: 192.168.1.1"
-            echo "Port: 2443"
-            echo "Secret: $secret"
-            echo "Telegram link: tg://proxy?server=192.168.1.1&port=2443&secret=$secret"
-            echo "This private LAN address works only while the device is connected to this router."
-        } > /root/telegram-proxy.txt
-        chmod 0600 /root/telegram-proxy.txt
-    fi
+    [ -n "$secret" ] || {
+        log "TG WS Proxy is running but its secret file is missing"
+        return 1
+    }
+    umask 077
+    {
+        echo "Telegram MTProto proxy for devices connected to this LAN"
+        echo "Server: 192.168.1.1"
+        echo "Port: 2443"
+        echo "Secret: $secret"
+        echo "Telegram link: tg://proxy?server=192.168.1.1&port=2443&secret=$secret"
+        echo "This private LAN address works only while the device is connected to this router."
+    } > /root/telegram-proxy.txt
+    chmod 0600 /root/telegram-proxy.txt
     return 0
 }
 
