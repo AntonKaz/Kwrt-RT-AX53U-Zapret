@@ -43,7 +43,6 @@ if len(re.findall(r"(?m)^PO_LANG:=ru$", source)) != 1:
 makefile.write_text(source, encoding="utf-8")
 print("QoSmate Russian catalog selector verified")
 PY
-grep -q '^PO_LANG:=ru
 # Ensure translation and profile destinations exist before copying.
 mkdir -p package/luci-app-qosmate/po/ru package/luci-app-qosmate/htdocs/luci-static/resources/view
 cp "$SHELL_FOLDER/qosmate-ru.po" package/luci-app-qosmate/po/ru/qosmate.po
