@@ -29,7 +29,7 @@ import re
 makefile = Path("package/luci-app-qosmate/Makefile")
 source = makefile.read_text(encoding="utf-8")
 source, count = re.subn(
-    r"(?m)^\\s*PO_LANG\\s*:?=\\s*[^\\r\\n]*$",
+    r"(?m)^\s*PO_LANG\s*:?=\s*[^\r\n]*$",
     "PO_LANG:=ru",
     source,
 )
@@ -37,7 +37,7 @@ if count == 0:
     anchor = "include $(TOPDIR)/feeds/luci/luci.mk"
     if anchor not in source:
         raise SystemExit("QoSmate Makefile: missing LuCI include anchor")
-    source = source.replace(anchor, "PO_LANG:=ru\\n\\n" + anchor, 1)
+    source = source.replace(anchor, "PO_LANG:=ru\n\n" + anchor, 1)
 if len(re.findall(r"(?m)^PO_LANG:=ru$", source)) != 1:
     raise SystemExit("QoSmate Makefile: expected exactly one PO_LANG:=ru")
 makefile.write_text(source, encoding="utf-8")
