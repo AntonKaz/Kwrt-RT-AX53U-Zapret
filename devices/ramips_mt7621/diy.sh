@@ -113,182 +113,19 @@ grep -q 'luci.qosmate_stats' package/luci-app-qosmate/Makefile
 test -s package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
 
 
-# Build the selected ASUS Original-style LuCI theme from a pinned upstream revision.
+# Build the official Argon v3.2.0 theme and its Russian configuration catalog.
+# Argon 3 includes its settings UI in the theme package; no legacy ASUS menu adapter
+# or separate Argon config plugin is installed.
 THEME_TMP="$(mktemp -d)"
-git init "$THEME_TMP/asus"
-git -C "$THEME_TMP/asus" remote add origin https://github.com/FUjr/luci-theme-asus.git
-git -C "$THEME_TMP/asus" fetch --depth 1 origin 6d619ab4fbbd5dc62e7553abe9a9cf82000efb1c
-git -C "$THEME_TMP/asus" checkout --detach FETCH_HEAD
-rm -rf package/luci-theme-asus
-mkdir -p package/luci-theme-asus
-cp -a "$THEME_TMP/asus/." package/luci-theme-asus/
-rm -rf package/luci-theme-asus/.git
+git clone --depth 1 --branch v3.2.0 https://github.com/jerrykuku/luci-theme-argon.git "$THEME_TMP/luci-theme-argon"
+rm -rf package/luci-theme-argon
+mkdir -p package/luci-theme-argon
+cp -a "$THEME_TMP/luci-theme-argon/." package/luci-theme-argon/
+rm -rf package/luci-theme-argon/.git
 rm -rf "$THEME_TMP"
-
-# Bridge the legacy ASUS theme to the current LuCI Ucode menu tree.
-# The upstream theme uses disp.node()/node_childs(), which were removed
-# from the current dispatcher API.
-cat > package/luci-theme-asus/luasrc/asus_menu.lua <<'LUA'
-local M = {}
-
-local function convert(src, name)
-    if type(src) ~= "table" then
-        return nil
-    end
-
-    local dst = {}
-
-    for k, v in pairs(src) do
-        if k ~= "children" then
-            dst[k] = v
-        end
-    end
-
-    if type(dst.title) ~= "string" or dst.title == "" then
-        dst.title = type(name) == "string" and name or "LuCI"
-    end
-
-    dst.nodes = {}
-
-    local children = type(src.children) == "table" and src.children or {}
-    for child_name, child in pairs(children) do
-        if type(child) == "table" and child.satisfied ~= false then
-            local converted = convert(child, child_name)
-            if converted then
-                dst.nodes[child_name] = converted
-            end
-        end
-    end
-
-    dst.leaf = next(dst.nodes) == nil
-    return dst
-end
-
-function M.tree(disp)
-    assert(type(disp.menu_json) == "function",
-        "ASUS theme: current LuCI menu_json API is unavailable")
-
-    local context = disp.context or {}
-    return convert(disp.menu_json(context.authacl), "root")
-end
-
-function M.childs(node)
-    local nodes = node and node.nodes or {}
-    local names = {}
-
-    for name in pairs(nodes) do
-        names[#names + 1] = name
-    end
-
-    table.sort(names, function(a, b)
-        local oa = tonumber(nodes[a].order) or 100
-        local ob = tonumber(nodes[b].order) or 100
-
-        if oa == ob then
-            return a < b
-        end
-
-        return oa < ob
-    end)
-
-    return names
-end
-
-return M
-LUA
-
-python3 - <<'PY'
-from pathlib import Path
-import re
-
-header_path = Path("package/luci-theme-asus/luasrc/view/themes/asus/header.htm")
-footer_path = Path("package/luci-theme-asus/luasrc/view/themes/asus/footer.htm")
-
-header = header_path.read_text(encoding="utf-8")
-old_header = (
-    "\tlocal category = request[1]\n"
-    "\tlocal cattree  = category and disp.node(category)\n\n"
-    "\tlocal leaf = request2[#request2]\n\n"
-    "\tlocal tree = disp.node()\n"
-    "\tlocal node = disp.context.dispatched\n\n"
-    "\tlocal categories = disp.node_childs(tree)"
-)
-new_header = (
-    "\tlocal category = request[1]\n"
-    "\tlocal asusmenu = require \"luci.asus_menu\"\n"
-    "\tlocal tree = asusmenu.tree(disp)\n"
-    "\tlocal cattree = category and tree.nodes[category]\n\n"
-    "\tlocal leaf = request2[#request2]\n"
-    "\tlocal node = disp.context.dispatched\n\n"
-    "\tlocal categories = asusmenu.childs(tree)"
-)
-if header.count(old_header) != 1:
-    raise SystemExit("ASUS header: expected legacy menu block was not found exactly once")
-header = header.replace(old_header, new_header, 1)
-
-legacy_child_calls = header.count("disp.node_childs(")
-if legacy_child_calls != 4:
-    raise SystemExit(f"ASUS header: expected 4 remaining node_childs calls, found {legacy_child_calls}")
-header = header.replace("disp.node_childs(", "asusmenu.childs(")
-
-if header.count("tree.nodes[category].ucidata") != 1:
-    raise SystemExit("ASUS header: expected obsolete ucidata condition was not found exactly once")
-header = header.replace("tree.nodes[category].ucidata", "tree.nodes[category]", 1)
-
-if header.count("http.build_querystring(k.query)") != 1:
-    raise SystemExit("ASUS header: expected legacy k.query typo was not found exactly once")
-header = header.replace("http.build_querystring(k.query)", "http.build_querystring(nnode.query)", 1)
-
-if "disp.node(" in header or "disp.node_childs(" in header:
-    raise SystemExit("ASUS header: legacy dispatcher menu API remains")
-header_path.write_text(header, encoding="utf-8")
-
-footer = footer_path.read_text(encoding="utf-8")
-old_footer = (
-    "\tlocal tree = disp.node()\n"
-    "\tlocal categories = disp.node_childs(tree)"
-)
-new_footer = (
-    "\tlocal asusmenu = require \"luci.asus_menu\"\n"
-    "\tlocal tree = asusmenu.tree(disp)\n"
-    "\tlocal categories = asusmenu.childs(tree)"
-)
-if footer.count(old_footer) != 1:
-    raise SystemExit("ASUS footer: expected legacy menu block was not found exactly once")
-footer = footer.replace(old_footer, new_footer, 1)
-if "disp.node(" in footer or "disp.node_childs(" in footer:
-    raise SystemExit("ASUS footer: legacy dispatcher menu API remains")
-footer_path.write_text(footer, encoding="utf-8")
-
-# The Kiddin9 my-default-settings package redirects Wi-Fi-equipped routers
-# to a dashboard route that does not exist in the current LuCI status menu.
-wizard_path = Path(
-    "package/feeds/kiddin9/my-default-settings/files/usr/lib/lua/luci/controller/wizard.lua"
-)
-if not wizard_path.is_file():
-    raise SystemExit(f"Wizard controller not found at expected feed path: {wizard_path}")
-wizard = wizard_path.read_text(encoding="utf-8")
-dashboard_pattern = re.compile(
-    r'target\s*=\s*\{\s*"admin"\s*,\s*"status"\s*,\s*"dashboard"\s*\}'
-)
-wizard, count = dashboard_pattern.subn(
-    'target = {"admin", "status", "overview"}',
-    wizard
-)
-if count != 2:
-    raise SystemExit(f"Wizard controller: expected 2 dashboard redirects, patched {count}")
-wizard_path.write_text(wizard, encoding="utf-8")
-
-# Fail early if the compatibility layer or route correction is incomplete.
-assert "asusmenu.tree(disp)" in header
-assert "asusmenu.childs(" in header
-assert "type(dst.title) ~= \"string\"" in Path(
-    "package/luci-theme-asus/luasrc/asus_menu.lua"
-).read_text(encoding="utf-8")
-assert '"status", "dashboard"' not in wizard
-print("ASUS LuCI compatibility patch verified")
-print("Wizard dashboard redirects corrected: 2")
-PY
+grep -q '^PKG_VERSION:=3.2.0$' package/luci-theme-argon/Makefile
+test -s package/luci-theme-argon/po/ru/argon-config.po
+test -s package/luci-theme-argon/htdocs/luci-static/argon/cascade.css || test -d package/luci-theme-argon/htdocs/luci-static/argon
 
 # Embed the full Zapret Manager installer from a pinned upstream revision.
 # First boot installs it in persistent light mode: UI pages in RAM, compressed
