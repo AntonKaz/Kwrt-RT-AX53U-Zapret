@@ -125,7 +125,7 @@ rm -rf package/luci-theme-argon/.git
 rm -rf "$THEME_TMP"
 grep -q '^PKG_VERSION:=3.2.0$' package/luci-theme-argon/Makefile
 test -s package/luci-theme-argon/po/ru/argon-config.po
-test -s package/luci-theme-argon/htdocs/luci-static/argon/cascade.css || test -d package/luci-theme-argon/htdocs/luci-static/argon
+test -s package/luci-theme-argon/htdocs/luci-static/argon/css/cascade.css
 
 # Embed the full Zapret Manager installer from a pinned upstream revision.
 # First boot installs it in persistent light mode: UI pages in RAM, compressed
