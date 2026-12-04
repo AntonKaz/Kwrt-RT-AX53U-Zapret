@@ -339,3 +339,88 @@ chmod 0755 \
   files/etc/uci-defaults/99-zm-firstboot \
   files/etc/uci-defaults/60-enable-adguard-doh \
   files/etc/uci-defaults/70-enable-qosmate
+
+
+# Bundle all Telegram proxy payloads in SquashFS; do not install large binaries into overlay.
+TG_ROOT="files"
+TG_TMP="$(mktemp -d)"
+mkdir -p "$TG_ROOT/usr/bin" "$TG_ROOT/usr/sbin" "$TG_ROOT/etc/init.d" "$TG_ROOT/etc/config" "$TG_ROOT/etc/tg-ws-proxy"
+extract_ipk_data() {
+  local ipk="$1" member
+  member="$(ar t "$ipk" | grep -E '^data\.tar\.(gz|xz)$' | head -n1)"
+  [ -n "$member" ] || { echo "::error::No data.tar.gz/xz in $ipk"; return 1; }
+  case "$member" in
+    data.tar.gz) ar p "$ipk" "$member" | tar -xz -C "$TG_ROOT" --no-same-owner ;;
+    data.tar.xz) ar p "$ipk" "$member" | tar -xJ -C "$TG_ROOT" --no-same-owner ;;
+  esac
+}
+# Go MTProto
+curl -fL --retry 3 --connect-timeout 15 --max-time 240 "https://github.com/spatiumstas/tg-ws-proxy-go/releases/download/0.11-rev3/tg-ws-proxy_0.11-3_openwrt_mipsel_24kc.ipk" -o "$TG_TMP/mtproto.ipk"
+extract_ipk_data "$TG_TMP/mtproto.ipk"
+test -x "$TG_ROOT/usr/bin/tg-ws-proxy"
+test -x "$TG_ROOT/etc/init.d/tg-ws-proxy"
+# Go SOCKS5
+curl -fL --retry 3 --connect-timeout 15 --max-time 240 "https://github.com/d0mhate/-tg-ws-proxy-Manager-go/releases/download/v1.4.1/tg-ws-proxy-openwrt-mipsel_24kc" -o "$TG_ROOT/usr/bin/tg-ws-proxy-go"
+chmod 0755 "$TG_ROOT/usr/bin/tg-ws-proxy-go"
+cat > "$TG_ROOT/etc/init.d/tg-ws-proxy-go" <<'INIT'
+#!/bin/sh /etc/rc.common
+START=99
+USE_PROCD=1
+start_service() {
+    procd_open_instance
+    procd_set_param command /usr/bin/tg-ws-proxy-go --host 0.0.0.0 --port 2080 --cf-proxy --cf-proxy-first --cf-balance
+    procd_set_param respawn
+    procd_close_instance
+}
+INIT
+chmod 0755 "$TG_ROOT/etc/init.d/tg-ws-proxy-go"
+echo "1.4.1" > "$TG_ROOT/etc/tg-ws-proxy-go.ver"
+# Rust MTProto + Rust SOCKS5 mode
+curl -fL --retry 3 --connect-timeout 15 --max-time 240 "https://github.com/valnesfjord/tg-ws-proxy-rs/releases/download/v2.7.3/tg-ws-proxy-mipsel-unknown-linux-musl-upx.tar.gz" -o "$TG_TMP/rust.tar.gz"
+mkdir -p "$TG_TMP/rust"
+tar -xzf "$TG_TMP/rust.tar.gz" -C "$TG_TMP/rust"
+RUST_BIN="$(find "$TG_TMP/rust" -type f -name 'tg-ws-proxy*' -print -quit)"
+test -n "$RUST_BIN"
+install -m 0755 "$RUST_BIN" "$TG_ROOT/usr/bin/tg-ws-proxy-rs"
+echo "2.7.3" > "$TG_ROOT/etc/tg-ws-proxy-rs.ver"
+# sTGWS
+curl -fL --retry 3 --connect-timeout 15 --max-time 240 "https://gitlab.com/xyzmean/brb/-/raw/main/dist/tgws-0.3.1-1_mipsel_24kc.ipk" -o "$TG_TMP/tgws.ipk"
+extract_ipk_data "$TG_TMP/tgws.ipk"
+test -x "$TG_ROOT/etc/init.d/tgws"
+test -x "$TG_ROOT/usr/sbin/tgws"
+test -x "$TG_ROOT/usr/sbin/stgws"
+cat > "$TG_ROOT/etc/config/tg-ws-proxy" <<'UCI'
+config tg-ws-proxy 'main'
+        option enabled '1'
+        option user 'root'
+UCI
+cat > "$TG_ROOT/etc/tg-ws-proxy/config.conf" <<'CONF'
+HOST=0.0.0.0
+PORT=1443
+DC_IP_DEFAULT=149.154.167.220
+DC_IP_DEFAULT_POOL=""
+FAKE_TLS_DOMAIN=""
+CFPROXY_DOMAINS=""
+CFPROXY_DOMAINS_URL="https://raw.githubusercontent.com/Flowseal/tg-ws-proxy/main/.github/cfproxy-domains.txt"
+CFPROXY_WORKER_DOMAINS=""
+EXTRA_ARGS=""
+CONF
+: > "$TG_ROOT/etc/tg-ws-proxy/secret.conf"
+chmod 0600 "$TG_ROOT/etc/tg-ws-proxy/secret.conf"
+UPX_BIN="$(command -v upx || command -v upx-ucl || true)"
+if [ -n "$UPX_BIN" ]; then
+  for f in "$TG_ROOT/usr/bin/tg-ws-proxy" "$TG_ROOT/usr/bin/tg-ws-proxy-go"; do
+    [ -s "$f" ] || continue
+    cp -p "$f" "$f.pre-upx"
+    if "$UPX_BIN" --best --lzma "$f" >/dev/null 2>&1 && "$UPX_BIN" -t "$f" >/dev/null 2>&1; then
+      rm -f "$f.pre-upx"
+    else
+      mv -f "$f.pre-upx" "$f"
+    fi
+  done
+fi
+for f in "$TG_ROOT/usr/bin/tg-ws-proxy" "$TG_ROOT/usr/bin/tg-ws-proxy-go" "$TG_ROOT/usr/bin/tg-ws-proxy-rs" "$TG_ROOT/etc/init.d/tg-ws-proxy" "$TG_ROOT/etc/init.d/tg-ws-proxy-go" "$TG_ROOT/etc/init.d/tgws" "$TG_ROOT/usr/sbin/tgws" "$TG_ROOT/usr/sbin/stgws"; do
+  test -x "$f" || { echo "::error::Telegram component missing or not executable: $f"; exit 1; }
+done
+rm -rf "$TG_TMP"
+echo "Embedded Telegram components: Go MTProto, Go SOCKS5, Rust MTProto, Rust SOCKS5 mode, sTGWS"

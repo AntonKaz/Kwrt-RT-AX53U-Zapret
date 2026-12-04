@@ -12,9 +12,12 @@ if [ -f "$STATE/zapret.done" ] && [ -x /etc/init.d/zapret ]; then
     /etc/init.d/zapret enable >/dev/null 2>&1 || true
     /etc/init.d/zapret start >/dev/null 2>&1 || true
 fi
-if [ -f "$STATE/telegram-proxy.done" ] && [ -x /etc/init.d/tg-ws-proxy-rs ]; then
-    /etc/init.d/tg-ws-proxy-rs enable >/dev/null 2>&1 || true
-    /etc/init.d/tg-ws-proxy-rs start >/dev/null 2>&1 || true
+if [ -f "$STATE/telegram-proxy.done" ]; then
+    for svc in tg-ws-proxy tg-ws-proxy-go tg-ws-proxy-rs tgws; do
+        [ -x "/etc/init.d/$svc" ] || continue
+        "/etc/init.d/$svc" enable >/dev/null 2>&1 || true
+        "/etc/init.d/$svc" start >/dev/null 2>&1 || true
+    done
 fi
 
 log() {
@@ -123,44 +126,104 @@ configure_strategy_autotest() {
 }
 
 install_telegram_proxy() {
-    if [ ! -x /usr/bin/tg-ws-proxy-rs ] || [ ! -x /etc/init.d/tg-ws-proxy-rs ]; then
-        log "Installing the MIPSel TG WS Proxy Rust build"
-        run_job tg_install_rust 1800 tg_action rust:install || return 1
+    # All executable payloads are embedded in SquashFS; never fill the small overlay with 7+ MB downloads.
+    for binary in /usr/bin/tg-ws-proxy /usr/bin/tg-ws-proxy-go /usr/bin/tg-ws-proxy-rs /usr/sbin/tgws /usr/sbin/stgws; do
+        [ -x "$binary" ] || { log "Embedded Telegram binary missing: $binary"; return 1; }
+    done
+    for service in /etc/init.d/tg-ws-proxy /etc/init.d/tg-ws-proxy-go /etc/init.d/tgws; do
+        [ -x "$service" ] || { log "Embedded Telegram service missing: $service"; return 1; }
+    done
+
+    mkdir -p /etc/tg-ws-proxy
+    [ -s /etc/tg-ws-proxy/config.conf ] || cat > /etc/tg-ws-proxy/config.conf <<'EOF'
+HOST=0.0.0.0
+PORT=1443
+DC_IP_DEFAULT=149.154.167.220
+DC_IP_DEFAULT_POOL=""
+FAKE_TLS_DOMAIN=""
+CFPROXY_DOMAINS=""
+CFPROXY_DOMAINS_URL="https://raw.githubusercontent.com/Flowseal/tg-ws-proxy/main/.github/cfproxy-domains.txt"
+CFPROXY_WORKER_DOMAINS=""
+EXTRA_ARGS=""
+EOF
+    if ! grep -q '^SECRET=.' /etc/tg-ws-proxy/secret.conf 2>/dev/null; then
+        printf 'SECRET=%s\n' "$(head -c16 /dev/urandom | hexdump -e '16/1 "%02x"')" > /etc/tg-ws-proxy/secret.conf
     fi
+    chmod 0600 /etc/tg-ws-proxy/secret.conf
+    uci -q set tg-ws-proxy.main.enabled='1'
+    uci -q set tg-ws-proxy.main.user='root'
+    uci -q commit tg-ws-proxy
 
-    [ -x /usr/bin/tg-ws-proxy-rs ] && [ -x /etc/init.d/tg-ws-proxy-rs ] || return 1
-    /etc/init.d/tg-ws-proxy-rs enable >/dev/null 2>&1 || return 1
-    /etc/init.d/tg-ws-proxy-rs restart >/dev/null 2>&1 || return 1
-    sleep 3
-    pidof tg-ws-proxy-rs >/dev/null 2>&1 || {
-        log "TG WS Proxy binary installed but the process did not start"
-        return 1
-    }
+    if [ ! -s /etc/tg-ws-proxy-rs.secret ]; then
+        umask 077
+        head -c16 /dev/urandom | hexdump -e '16/1 "%02x"' > /etc/tg-ws-proxy-rs.secret
+    fi
+    secret="$(tr -cd '0-9a-fA-F' < /etc/tg-ws-proxy-rs.secret)"
+    [ "$(printf '%s' "$secret" | wc -c)" -eq 32 ] || return 1
+    umask 077
+    cat > /etc/init.d/tg-ws-proxy-rs <<EOF
+#!/bin/sh /etc/rc.common
+START=99
+USE_PROCD=1
+start_service() {
+    procd_open_instance
+    procd_set_param command /usr/bin/tg-ws-proxy-rs --host 0.0.0.0 --port 2443 --secret $secret --socks-enabled --socks-host 192.168.1.1 --socks-port 2444
+    procd_set_param respawn
+    procd_close_instance
+}
+EOF
+    chmod 0755 /etc/init.d/tg-ws-proxy-rs
+    chmod 0600 /etc/tg-ws-proxy-rs.secret
 
-    # Permit access from the trusted LAN only; WAN remains blocked by its zone policy.
-    uci -q get firewall.tg_ws_proxy_lan >/dev/null 2>&1 || uci set firewall.tg_ws_proxy_lan='rule'
-    uci set firewall.tg_ws_proxy_lan.name='Allow-TG-WS-Proxy-from-LAN'
-    uci set firewall.tg_ws_proxy_lan.src='lan'
-    uci set firewall.tg_ws_proxy_lan.proto='tcp'
-    uci set firewall.tg_ws_proxy_lan.dest_port='2443'
-    uci set firewall.tg_ws_proxy_lan.target='ACCEPT'
+    # LAN-only access: do not expose these proxy listeners to WAN.
+    for spec in "tg_ws_mtproto_lan 1443" "tg_ws_socks5_lan 2080" "tg_ws_rust_lan 2443" "tg_ws_rust_socks_lan 2444"; do
+        set -- $spec
+        section="$1"; port="$2"
+        uci -q get "firewall.$section" >/dev/null 2>&1 || uci set "firewall.$section=rule"
+        uci set "firewall.$section.name=Allow-$section"
+        uci set "firewall.$section.src=lan"
+        uci set "firewall.$section.proto=tcp"
+        uci set "firewall.$section.dest_port=$port"
+        uci set "firewall.$section.target=ACCEPT"
+    done
     uci commit firewall
     /etc/init.d/firewall reload >/dev/null 2>&1 || true
 
-    # Keep the connection details in a root-readable file; the Manager UI also displays them.
-    secret="$(cat /etc/tg-ws-proxy-rs.secret 2>/dev/null)"
-    [ -n "$secret" ] || {
-        log "TG WS Proxy is running but its secret file is missing"
+    for service in tg-ws-proxy tg-ws-proxy-go tg-ws-proxy-rs tgws; do
+        "/etc/init.d/$service" enable >/dev/null 2>&1 || return 1
+        "/etc/init.d/$service" restart >> "$LOG" 2>&1 || return 1
+    done
+    tgws pick >> "$LOG" 2>&1 || log "sTGWS domain selection will retry from LuCI"
+    /etc/init.d/tgws restart >> "$LOG" 2>&1 || return 1
+
+    i=0
+    while [ "$i" -lt 12 ]; do
+        mt="$(pidof tg-ws-proxy 2>/dev/null || true)"
+        go="$(pidof tg-ws-proxy-go 2>/dev/null || true)"
+        rs="$(pidof tg-ws-proxy-rs 2>/dev/null || true)"
+        st="$(tgws status 2>/dev/null || true)"
+        [ -n "$mt" ] && [ -n "$go" ] && [ -n "$rs" ] && [ -n "$st" ] && break
+        sleep 5
+        i=$((i + 1))
+    done
+    [ -n "$mt" ] && [ -n "$go" ] && [ -n "$rs" ] && [ -n "$st" ] || {
+        log "At least one Telegram proxy service did not start (Go MTProto/Go SOCKS5/Rust/sTGWS)"
         return 1
     }
+
+    mt_secret="$(sed -n 's/^SECRET=//p' /etc/tg-ws-proxy/secret.conf | head -n1)"
+    rs_secret="$(cat /etc/tg-ws-proxy-rs.secret)"
     umask 077
     {
-        echo "Telegram MTProto proxy for devices connected to this LAN"
-        echo "Server: 192.168.1.1"
-        echo "Port: 2443"
-        echo "Secret: $secret"
-        echo "Telegram link: tg://proxy?server=192.168.1.1&port=2443&secret=$secret"
-        echo "This private LAN address works only while the device is connected to this router."
+        echo "Telegram proxy endpoints (LAN only)"
+        echo "Router: 192.168.1.1"
+        echo "Go MTProto: 192.168.1.1:1443"
+        echo "Go MTProto secret: dd$mt_secret"
+        echo "Go SOCKS5: 192.168.1.1:2080 (no authentication)"
+        echo "Rust MTProto: 192.168.1.1:2443"
+        echo "Rust MTProto secret: $rs_secret"
+        echo "Rust SOCKS5: 192.168.1.1:2444 (no authentication)"
+        echo "sTGWS: installed and enabled; domain is selected automatically"
     } > /root/telegram-proxy.txt
     chmod 0600 /root/telegram-proxy.txt
     return 0
