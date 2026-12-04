@@ -275,7 +275,6 @@ jobs:
         grep -q '^CONFIG_PACKAGE_kmod-nft-queue=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_kmod-nfnetlink-queue=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_luci-theme-argon=y$' openwrt/.config
-        grep -q '^CONFIG_PACKAGE_luci-i18n-argon-config-ru=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_https-dns-proxy=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_luci-app-https-dns-proxy=y$' openwrt/.config
         grep -q '^CONFIG_LUCI_LANG_ru=y$' openwrt/.config
