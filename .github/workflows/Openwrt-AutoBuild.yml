@@ -278,7 +278,12 @@ jobs:
         grep -q '^CONFIG_PACKAGE_luci-app-https-dns-proxy=y$' openwrt/.config
         grep -q '^CONFIG_LUCI_LANG_ru=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_luci-mod-network=y$' openwrt/.config
-        grep -q '^CONFIG_PACKAGE_uhttpd=y
+        grep -q '^CONFIG_PACKAGE_uhttpd=y$' openwrt/.config
+        if grep -Eq '^CONFIG_PACKAGE_(luci-nginx|nginx|nginx-ssl|nginx-mod-luci|nginx-mod-ubus)=y$' openwrt/.config; then
+          echo '::error::Nginx must not be installed alongside the enabled uhttpd web server'
+          exit 1
+        fi
+        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
