@@ -360,27 +360,7 @@ jobs:
         grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
         ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
         ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
-        lua5.1 - <<'LUA'
-local M = dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua")
-local d = {
-  context = { authacl = {} },
-  menu_json = function()
-    return {
-      title = "root",
-      children = {
-        network = { title = "Network", order = 20, children = {} },
-        admin = { title = "Administration", order = 10, children = {
-          status = { title = "Status", order = 1, children = {} }
-        } }
-      }
-    }
-  end
-}
-local tree = M.tree(d)
-assert(tree.nodes.admin.nodes.status.title == "Status")
-assert(table.concat(M.childs(tree), ",") == "admin,network")
-print("ASUS LuCI menu adapter smoke test passed")
-LUA
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")' 
         while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
 
         {
