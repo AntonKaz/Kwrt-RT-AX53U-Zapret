@@ -193,8 +193,12 @@ EOF
         "/etc/init.d/$service" enable >/dev/null 2>&1 || return 1
         "/etc/init.d/$service" restart >> "$LOG" 2>&1 || return 1
     done
-    tgws pick >> "$LOG" 2>&1 || log "sTGWS domain selection will retry from LuCI"
-    /etc/init.d/tgws restart >> "$LOG" 2>&1 || return 1
+    # Use the Manager's own reconfigure job: it retries domain selection and
+    # verifies that sTGWS has a selected domain before reporting success.
+    run_job tgws_reconfigure 300 tgws_action reconfigure || {
+        log "sTGWS could not select a working domain yet"
+        return 1
+    }
 
     i=0
     while [ "$i" -lt 12 ]; do
