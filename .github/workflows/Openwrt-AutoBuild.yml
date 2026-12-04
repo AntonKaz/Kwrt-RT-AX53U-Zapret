@@ -1,4 +1,4 @@
-# Integrated RT-AX53U build: ASUS Original theme, Zapret Manager and AdGuard DoH
+# Integrated RT-AX53U build: Argon theme, Zapret Manager and AdGuard DoH
 #=================================================
 # https://github.com/P3TERX/Actions-OpenWrt
 # Description: Build OpenWrt using GitHub Actions
@@ -18,6 +18,7 @@ on:
     branches:
       - fix/rt-ax53u-build-errors
       - feature/rt-ax53u-custom-firmware
+      - fix/argon-theme-migration
   repository_dispatch:
   workflow_dispatch:
     inputs:
@@ -273,7 +274,8 @@ jobs:
         grep -q '^CONFIG_PACKAGE_zapret=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_kmod-nft-queue=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_kmod-nfnetlink-queue=y$' openwrt/.config
-        grep -q '^CONFIG_PACKAGE_luci-theme-asus=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-theme-argon=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-i18n-argon-config-ru=y$'
         grep -q '^CONFIG_PACKAGE_https-dns-proxy=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_luci-app-https-dns-proxy=y$' openwrt/.config
         grep -q '^CONFIG_LUCI_LANG_ru=y$' openwrt/.config
@@ -299,8 +301,11 @@ jobs:
         test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
         test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
         test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
-        test -s openwrt/package/luci-theme-asus/Makefile
-        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-theme-argon/Makefile
+        grep -q '^PKG_VERSION:=3.2.0$' openwrt/package/luci-theme-argon/Makefile
+        test -s openwrt/package/luci-theme-argon/po/ru/argon-config.po
+        test -d openwrt/package/luci-theme-argon/htdocs/luci-static/argon
+        grep -q "luci.main.mediaurlbase='/luci-static/argon'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
         test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
         test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
         test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
@@ -345,7 +350,7 @@ jobs:
         grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
         grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
 
-        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        # Shell syntax checks for first-boot services and proxy init scripts.
         for f in \
           openwrt/files/usr/sbin/zm-autoconfig \
           openwrt/files/usr/sbin/zm-firstboot-run \
@@ -356,15 +361,9 @@ jobs:
           openwrt/files/etc/init.d/tgws; do
           sh -n "$f"
         done
-        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
-        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
-        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
-        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
-        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
-        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
-        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
-        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
 
+        # Ensure the broken ASUS-specific theme files are absent.
+        ! find openwrt/package -maxdepth 2 -type d -name 'luci-theme-asus' | grep -q .
 
         {
           echo "image=$IMAGE"
@@ -375,7 +374,7 @@ jobs:
           echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
           echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
           echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
-          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "theme=Argon 3.2.0 with integrated settings and Russian translation"
           echo "lan_default=192.168.1.1"
           echo "doh=AdGuard via https-dns-proxy"
           echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
