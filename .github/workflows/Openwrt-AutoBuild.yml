@@ -279,10 +279,2325 @@ jobs:
         grep -q '^CONFIG_LUCI_LANG_ru=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_luci-mod-network=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_uhttpd=y$' openwrt/.config
-        if grep -Eq '^CONFIG_PACKAGE_(luci-nginx|nginx|nginx-ssl|nginx-mod-luci|nginx-mod-ubus)=y$' openwrt/.config; then
+        ! grep -Eq '^CONFIG_PACKAGE_(luci-nginx|nginx|nginx-ssl|nginx-mod-luci|nginx-mod-ubus)=y
+        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        if grep -Eq '^CONFIG_PACKAGE_(luci-nginx|nginx|nginx-ssl|nginx-mod-luci|nginx-mod-ubus)=y        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config; then
           echo '::error::Nginx must not be installed alongside the enabled uhttpd web server'
           exit 1
         fi
+        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        if grep -Eq '^CONFIG_PACKAGE_(luci-nginx|nginx|nginx-ssl|nginx-mod-luci|nginx-mod-ubus)=y
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        if grep -Eq '^CONFIG_PACKAGE_(luci-nginx|nginx|nginx-ssl|nginx-mod-luci|nginx-mod-ubus)=y        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config; then
+          echo '::error::Nginx must not be installed alongside the enabled uhttpd web server'
+          exit 1
+        fi
+        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config; then
+          echo '::error::Nginx must not be installed alongside the enabled uhttpd web server'
+          exit 1
+        fi
+        grep -q '^CONFIG_PACKAGE_qosmate=y
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        if grep -Eq '^CONFIG_PACKAGE_(luci-nginx|nginx|nginx-ssl|nginx-mod-luci|nginx-mod-ubus)=y        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config; then
+          echo '::error::Nginx must not be installed alongside the enabled uhttpd web server'
+          exit 1
+        fi
+        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
+        if grep -Eq '^CONFIG_PACKAGE_(luci-nginx|nginx|nginx-ssl|nginx-mod-luci|nginx-mod-ubus)=y        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config; then
+          echo '::error::Nginx must not be installed alongside the enabled uhttpd web server'
+          exit 1
+        fi
+        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-asus/Makefile
+        grep -q "luci.main.mediaurlbase='/luci-static/asus'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # Kwrt is OpenWrt 25.12 plus Kiddin9 packages, patches and branding.
+        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        luac5.1 -p openwrt/package/luci-theme-asus/luasrc/asus_menu.lua
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+        grep -q 'asusmenu.tree(disp)' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/header.htm
+        ! grep -q 'disp\.node_childs(' openwrt/package/luci-theme-asus/luasrc/view/themes/asus/footer.htm
+        lua5.1 -e 'local M=dofile("openwrt/package/luci-theme-asus/luasrc/asus_menu.lua"); local d={context={authacl={}},menu_json=function() return {title="root",children={network={title="Network",order=20,children={}},admin={title="Administration",order=10,children={status={title="Status",order=1,children={}}}}}} end}; local t=M.tree(d); assert(t.nodes.admin.nodes.status.title=="Status"); assert(table.concat(M.childs(t),",")=="admin,network"); print("ASUS LuCI menu adapter smoke test passed")'
+        while IFS= read -r -d '' js; do node --input-type=module --check < "$js"; done < <(find openwrt/package/luci-theme-asus/htdocs -type f -name '*.js' -print0)
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=ASUS Original-style LuCI theme (luci-theme-asus)"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Deploy imagebuilder to server
+      uses: easingthemes/ssh-deploy@main
+      if: env.SSH_PRIVATE_KEY && ! contains(github.event.action, 'noser')
+      with:
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        ARGS: "-avr --timeout=600 --include='kwrt-imagebuilder-*' --include='kwrt-*-initramfs*' --exclude='kwrt-*'"
+        SSH_CMD_ARGS: "-o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o StrictHostKeyChecking=no"
+        SOURCE: openwrt/bin/targets
+        REMOTE_HOST: ${{ secrets.SERVER_HOST }}
+        REMOTE_USER: ${{ secrets.SERVER_USERNAME }}
+        REMOTE_PORT: 22
+        TARGET: "/www/wwwroot/dl.openwrt.ai/releases/tmp/"
+
+    - name: Upload firmware for artifact
+      uses: actions/upload-artifact@main
+      if: env.UPLOAD_FIRMWARE_FOR_ARTIFACT == 'true'
+      with:
+        name: ${{ env.VERSION }}_${{matrix.target}}
+        path: |
+          openwrt/bin/targets/
+
+    - name: Create release
+      id: create_release
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      continue-on-error: true
+      run: |
+        echo -e "墙内加速下载 🚀:\n" >> release.txt
+        echo -e "[腾讯云] (https://dl.openwrt.ai/firmware/${{matrix.target}}/ ☁)\n" >> release.txt
+        [ ${{ env.WETRANS }} ] && echo -e "[WeTransfer] (${{ env.WETRANS }} 🗽)\n" >> release.txt
+        [ ${{ env.COWURL }} ] && echo -e "[奶牛上传] (${{ env.COWURL }} 🐮)\n" >> release.txt
+        [ ${{ env.NOTICE }} ] && echo -e "${{ env.NOTICE }}" >> release.txt || true
+
+    - name: Upload firmware for release
+      uses: softprops/action-gh-release@master
+      continue-on-error: true
+      if: env.REPO_TOKEN && env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+      with:
+        files: "${{ env.FIRMWARE }}/*"
+        name: ${{ env.date2 }} ${{matrix.target}} ${{ env.EMOJI }}
+        tag_name: ${{ env.date }}_${{matrix.target}}
+        body_path: release.txt
+
+    - name: WeChat notification
+      continue-on-error: true
+      if: env.SCKEY
+      run: |
+        # [ steps.compile.outputs.status == 'success' ] && curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=🎉OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译完成😋|| curl https://sctapi.ftqq.com/${{ secrets.SCKEY }}.send?text=❌OpenWrt_${{ env.VERSION }}_${{matrix.target}}编译失败😂
+
+    - name: Telegram notification
+      if: env.TELEGRAM_TOKEN && ! contains(github.event.action, 'notg')
+      continue-on-error: true
+      run: |
+        curl -k --data chat_id="${{ env.TELEGRAM_CHAT_ID }}" --data "text=🎉 OpenWrt ${{ env.VERSION }} ${{matrix.target}} 编译成功 😋  https://dl.openwrt.ai/firmware/${{matrix.target}}/  ${{ env.COWURL }}   ${{ env.WETRANS }} 🚀" "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage"
+
+    # Keep build history so concurrent and failed runs remain diagnosable.
+
+    - name: Remove old Releases
+      uses: dev-drprasad/delete-older-releases@master
+      continue-on-error: true
+      if: env.UPLOAD_FIRMWARE_FOR_RELEASE == 'true' && !cancelled()
+      with:
+        keep_latest: 15
+        delete_tags: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.TOKEN_KIDDIN9 }}
+ openwrt/.config
         grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
