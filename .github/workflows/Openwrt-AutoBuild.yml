@@ -317,6 +317,8 @@ jobs:
         test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
         test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
         test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
         test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
         test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
         test -s openwrt/files/etc/config/https-dns-proxy
