@@ -423,4 +423,5 @@ for f in "$TG_ROOT/usr/bin/tg-ws-proxy" "$TG_ROOT/usr/bin/tg-ws-proxy-go" "$TG_R
   test -x "$f" || { echo "::error::Telegram component missing or not executable: $f"; exit 1; }
 done
 rm -rf "$TG_TMP"
+chmod 0755 "$TG_ROOT/etc/uci-defaults/20-disable-flow-offloading"
 echo "Embedded Telegram components: Go MTProto, Go SOCKS5, Rust MTProto, Rust SOCKS5 mode, sTGWS"

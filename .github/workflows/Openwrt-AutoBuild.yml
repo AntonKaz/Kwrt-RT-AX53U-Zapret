@@ -323,7 +323,7 @@ jobs:
         # Kwrt is OpenWrt 25.12 plus the Kiddin9 feed, patches and branding.
         grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
         grep -q 's/OpenWrt/Kwrt/g' openwrt/devices/common/diy.sh
-        grep -q 'Kwrt' openwrt/package/base-files/files/etc/os-release
+        grep -q 'Kwrt' openwrt/package/base-files/files/bin/config_generate
 
         # Both software and hardware flow offload must remain disabled for QoSmate + NFQUEUE.
         test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
