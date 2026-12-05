@@ -203,9 +203,16 @@ jobs:
         VERIFY_TMP="$(mktemp -d)"
         trap 'rm -rf "$VERIFY_TMP"' EXIT
         tar -xf "$IMAGE" -C "$VERIFY_TMP"
-        test -s "$VERIFY_TMP/root"
-        unsquashfs -s "$VERIFY_TMP/root"
-        unsquashfs -no-progress -d "$VERIFY_TMP/rootfs" "$VERIFY_TMP/root"
+        echo "===== SYSUPGRADE ARCHIVE CONTENTS ====="
+        find "$VERIFY_TMP" -maxdepth 4 -type f -printf '%p (%s bytes)\\n' | sort
+        ROOT_IMAGE="$(find "$VERIFY_TMP" -type f -name root -size +0c -print -quit)"
+        if [ -z "$ROOT_IMAGE" ]; then
+          echo "::error::Non-empty SquashFS root image was not found inside sysupgrade archive"
+          exit 1
+        fi
+        echo "Found root filesystem: $ROOT_IMAGE"
+        unsquashfs -s "$ROOT_IMAGE"
+        unsquashfs -no-progress -d "$VERIFY_TMP/rootfs" "$ROOT_IMAGE"
         ROOTFS="$VERIFY_TMP/rootfs"
         test -s "$ROOTFS/etc/os-release" || test -s "$ROOTFS/etc/openwrt_release"
         test -s "$ROOTFS/etc/config/network"
