@@ -2,6 +2,7 @@
 set -euo pipefail
 
 # Add only the optional utilities explicitly selected for this router.
+sed -i '/telephony/d' feeds.conf.default
 grep -q 'src-git kiddin9 ' feeds.conf.default || \
   echo 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' >> feeds.conf.default
 
@@ -21,8 +22,9 @@ done
   luci-app-crontab-wizard
 
 # Pin Argon to a release with OpenWrt/ImmortalWrt 25.12 support.
-test ! -e package/luci-theme-argon
-git clone --depth 1 --branch v3.1.1 https://github.com/jerrykuku/luci-theme-argon.git package/luci-theme-argon
+if [ ! -d package/luci-theme-argon ]; then
+  git clone --depth 1 --branch v3.1.1 https://github.com/jerrykuku/luci-theme-argon.git package/luci-theme-argon
+fi
 test -s package/luci-theme-argon/Makefile
 test -s package/luci-theme-argon/po/ru/argon-config.po
 
