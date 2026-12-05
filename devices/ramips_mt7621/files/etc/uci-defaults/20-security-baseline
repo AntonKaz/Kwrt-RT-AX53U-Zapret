@@ -25,13 +25,10 @@ for section in $(uci -q show dhcp | sed -n 's/^dhcp\\.\\([^.=]*\\)=dnsmasq$/\\1/
     uci -q set "dhcp.$section.localservice=1"
 done
 
-uci -q set upnpd.config.enabled='0'
-uci -q set upnpd.config.enable_natpmp='0'
 
 uci -q commit firewall
 uci -q commit dropbear
 uci -q commit uhttpd
 uci -q commit dhcp
-uci -q commit upnpd
 
 exit 0
