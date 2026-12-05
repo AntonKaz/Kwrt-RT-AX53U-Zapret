@@ -1,5 +1,5 @@
 #!/bin/sh
 uci -q set luci.main.lang='ru'
-uci -q set luci.main.mediaurlbase='/luci-static/asus'
+uci -q set luci.main.mediaurlbase='/luci-static/argon'
 uci -q commit luci
 exit 0
