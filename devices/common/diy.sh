@@ -12,10 +12,10 @@ for feed in packages luci routing video; do
 done
 
 ./scripts/feeds install -p kiddin9 \
-  luci-app-advancedplus \
+  \
   luci-app-sysctl \
-  luci-app-syscontrol \
-  luci-app-wizard \
+  \
+  \
   luci-app-fan \
   luci-app-footstrap-files \
   luci-app-wifihistory \
@@ -29,7 +29,7 @@ test -s package/luci-theme-argon/Makefile
 test -s package/luci-theme-argon/po/ru/argon-config.po
 
 # Keep useful utilities; UPnP/NAT-PMP is intentionally not included.
-sed -i "s/DEFAULT_PACKAGES:=/DEFAULT_PACKAGES:=luci-app-advancedplus luci-app-sysctl luci-app-firewall luci-app-package-manager luci-app-syscontrol luci-app-wizard luci-base luci-compat luci-app-crontab-wizard coremark wget-ssl curl autocore htop nano zram-swap kmod-lib-zstd kmod-tcp-bbr bash openssh-sftp-server block-mount resolveip ds-lite swconfig luci-app-fan luci-app-footstrap-files luci-app-wifihistory /" include/target.mk
+sed -i "s/DEFAULT_PACKAGES:=/DEFAULT_PACKAGES:=luci-app-sysctl luci-app-firewall luci-app-package-manager luci-base luci-compat luci-app-crontab-wizard coremark wget-ssl curl autocore htop nano zram-swap kmod-lib-zstd kmod-tcp-bbr bash openssh-sftp-server block-mount resolveip ds-lite swconfig luci-app-fan luci-app-footstrap-files luci-app-wifihistory /" include/target.mk
 
 # Conservative service limits; retain upstream kernel, OpenSSL, and package feeds.
 sed -i 's/max_requests 3/max_requests 20/g' package/network/services/uhttpd/files/uhttpd.config
