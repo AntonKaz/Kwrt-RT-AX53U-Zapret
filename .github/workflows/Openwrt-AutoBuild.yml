@@ -18,14 +18,6 @@ on:
     branches:
       - feature/immortalwrt-argon-rt-ax53u
   workflow_dispatch:
-    inputs:
-      target:
-        description: "Целевое устройство"
-        required: true
-        default: "ramips_mt7621"
-        type: choice
-        options:
-          - "ramips_mt7621"
 
 jobs:
   build:
@@ -35,18 +27,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ["${{ github.event.inputs.target || github.event.client_payload.target || 'ramips_mt7621' }}"]
+        target: ["ramips_mt7621"]
 
     steps:
     - name: Checkout
       uses: actions/checkout@main
       with:
           fetch-depth: 0
-
-    # - name: Set up secret file
-      # run: |
-        # echo ${{ secrets.TELEGRAM_CHAT_ID }} | sed 's/./& /g'
-        # echo ${{ secrets.TELEGRAM_TOKEN }} | sed 's/./& /g'
 
     - name: Load Settings.ini
       run: |
@@ -110,63 +97,26 @@ jobs:
 
     - name: Load custom configuration
       run: |
-        function git_clone_path() {
-          trap 'rm -rf "$tmpdir"' EXIT
-          branch="$1" rurl="$2" mv="$3"
-          [[ "$mv" != "mv" ]] && shift 2 || shift 3
-          rootdir="$PWD"
-          tmpdir="$(mktemp -d)" || exit 1
-          if [ ${#branch} -lt 10 ]; then
-          git clone -b "$branch" --depth 1 --filter=blob:none --sparse "$rurl" "$tmpdir"
-          cd "$tmpdir"
-          else
-          git clone --filter=blob:none --sparse "$rurl" "$tmpdir"
-          cd "$tmpdir"
-          git checkout $branch
-          fi
-          if [ "$?" != 0 ]; then
-            echo "error on $rurl"
-            exit 1
-          fi
-          git sparse-checkout init --cone
-          git sparse-checkout set $@
-          [[ "$mv" != "mv" ]] && cp -rn ./* $rootdir/ || mv -n $@/* $rootdir/$@/
-          cd $rootdir
-          }
-        export -f git_clone_path
-        mkdir -p openwrt
+        set -euxo pipefail
         cp -rf devices/common/. openwrt/
-        cp -rf devices/${{matrix.target}}/. openwrt/
-        chmod +x openwrt/files/etc/uci-defaults/20-security-baseline
+        cp -rf devices/ramips_mt7621/. openwrt/
         cp -rf devices openwrt/
+        chmod +x openwrt/files/etc/uci-defaults/20-security-baseline
         cd openwrt
-        chmod +x devices/common/$DIY_SH
+        chmod +x "devices/common/$DIY_SH"
         /bin/bash "devices/common/$DIY_SH"
-        cp -f devices/common/$CONFIG_FILE .config
-        if [ -f "devices/${{matrix.target}}/$CONFIG_FILE" ]; then
-          echo >> .config
-          cat devices/${{matrix.target}}/$CONFIG_FILE >> .config
-        fi
-        if [ -f "devices/${{matrix.target}}/$DIY_SH" ]; then
-          chmod +x devices/${{matrix.target}}/$DIY_SH
-          echo "/bin/bash devices/${{matrix.target}}/$DIY_SH"
-          /bin/bash "devices/${{matrix.target}}/$DIY_SH"
-        fi
-        cp -Rf ./diy/* ./ || true
-
-    - name: Apply patches
-      run: |
-        echo "Clean ImmortalWrt build: no legacy Kwrt patch stack is used."
+        cp -f "devices/common/$CONFIG_FILE" .config
+        echo >> .config
+        cat "devices/ramips_mt7621/$CONFIG_FILE" >> .config
+        chmod +x "devices/ramips_mt7621/$DIY_SH"
+        /bin/bash "devices/ramips_mt7621/$DIY_SH"
 
     - name: Defconfig
       run: |
+        set -euxo pipefail
         cd openwrt
         make defconfig
-        if [[ ! "${{matrix.target}}" =~ (amlogic_meson8b|armsr_armv8|bcm27xx_*|rockchip_armv8|sunxi_*|x86_*|siflower_*) ]]; then
-        sed -n '/# Wireless Drivers/,/# end of Wireless Drivers/p' .config | sed -e 's/=m/=n/' >>.config
-        sed -i "s/\(kmod-qca.*\)=m/\1=n/" .config
-        make defconfig
-        fi
+        grep -q '^CONFIG_TARGET_DEVICE_ramips_mt7621_DEVICE_asus_rt-ax53u=y$' .config
         cat .config
 
     - name: Cache
@@ -296,7 +246,7 @@ jobs:
         sh -n openwrt/files/etc/uci-defaults/20-security-baseline
         grep -q "input='REJECT'" openwrt/files/etc/uci-defaults/20-security-baseline
         ! grep -q 'luci-app-upnp' openwrt/devices/common/diy.sh
-        grep -q 'src-git kiddin9 https://github.com/kiddin9/op-packages.git;main' openwrt/devices/common/diy.sh
+        ! grep -q 'kiddin9\|dl.openwrt.ai/releases' openwrt/devices/common/diy.sh openwrt/devices/common/settings.ini
 
         # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
         test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
