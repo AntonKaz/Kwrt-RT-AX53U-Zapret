@@ -103,12 +103,26 @@ jobs:
         cd openwrt
         make defconfig
 
-        # Diagnose custom QoSmate Kconfig selection immediately, before a long compile.
+        # Diagnose QoSmate immediately after defconfig, before the long compile.
         echo "===== QOSMATE FINAL CONFIG ====="
-        grep -E '^CONFIG_PACKAGE_(qosmate|luci-app-qosmate|kmod-sched|kmod-sched-core|kmod-veth|kmod-netem|kmod-sched-ctinfo|kmod-ifb|kmod-sched-cake|kmod-sched-red|tc-full|ip-full|luci-lib-jsonc|lua|jq|coreutils-sleep)=' .config || true
+        grep -E "^CONFIG_PACKAGE_(qosmate|luci-app-qosmate|kmod-sched|kmod-sched-core|kmod-veth|kmod-netem|kmod-sched-ctinfo|kmod-ifb|kmod-sched-cake|kmod-sched-red|tc-full|ip-full|luci-lib-jsonc|lua|jq|coreutils-sleep)=" .config || true
         echo "===== QOSMATE KCONFIG METADATA ====="
         if [ -f tmp/.config-package.in ]; then
-          grep -n -A12 -B3 -E '^config PACKAGE_(qosmate|luci-app-qosmate)
+          grep -n -A12 -B3 -E "^config PACKAGE_(qosmate|luci-app-qosmate)$" tmp/.config-package.in || true
+        else
+          echo "tmp/.config-package.in is absent"
+        fi
+        echo "===== QOSMATE PACKAGE METADATA ====="
+        if [ -f tmp/.packageinfo ]; then
+          grep -n -A18 -B2 -E "^Package: (qosmate|luci-app-qosmate)$" tmp/.packageinfo || true
+        else
+          echo "tmp/.packageinfo is absent"
+        fi
+        test -s package/qosmate/Makefile
+        test -s package/luci-app-qosmate/Makefile
+        grep -q '^CONFIG_PACKAGE_qosmate=y$' .config || { echo "::error::QoSmate backend was removed by defconfig; stopping before compile."; exit 1; }
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' .config || { echo "::error::QoSmate LuCI frontend was removed by defconfig; stopping before compile."; exit 1; }
+        grep -q '^CONFIG_TARGET_ramips=y$' .config
         grep -q '^CONFIG_TARGET_ramips_mt7621=y$' .config
         grep -q '^CONFIG_TARGET_MULTI_PROFILE=y$' .config
         grep -q '^CONFIG_TARGET_DEVICE_ramips_mt7621_DEVICE_asus_rt-ax53u=y$' .config
