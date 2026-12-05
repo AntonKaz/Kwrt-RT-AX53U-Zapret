@@ -102,7 +102,13 @@ jobs:
         set -euxo pipefail
         cd openwrt
         make defconfig
-        if ! grep -Eq '^CONFIG_TARGET.*DEVICE_asus_rt-ax53u=y
+        grep -q '^CONFIG_TARGET_ramips=y$' .config
+        grep -q '^CONFIG_TARGET_ramips_mt7621=y$' .config
+        grep -q '^CONFIG_TARGET_MULTI_PROFILE=y$' .config
+        grep -q '^CONFIG_TARGET_DEVICE_ramips_mt7621_DEVICE_asus_rt-ax53u=y$' .config
+        ! grep -q '^CONFIG_TARGET_ALL_PROFILES=y$' .config
+        echo "Verified target: ASUS RT-AX53U (ramips/mt7621)"
+        grep -E '^CONFIG_TARGET_(ramips|ramips_mt7621|MULTI_PROFILE)|^CONFIG_TARGET_DEVICE_ramips_mt7621_DEVICE_asus_rt-ax53u=' .config
 
     - name: Cache
       uses: stupidloud/cachewrtbuild@main
