@@ -1,0 +1,37 @@
+#!/bin/sh
+# Conservative first-boot security defaults for the RT-AX53U.
+# Keep password SSH enabled for recovery, but bind management services to LAN.
+set -eu
+
+uci -q set firewall.@defaults[0].input='REJECT'
+uci -q set firewall.@defaults[0].forward='REJECT'
+uci -q set firewall.@defaults[0].output='ACCEPT'
+
+for section in $(uci -q show firewall | sed -n "s/^firewall\\.\\([^.=]*\\)\\.name='wan'$/\\1/p"); do
+    uci -q set "firewall.$section.input=REJECT"
+    uci -q set "firewall.$section.forward=REJECT"
+done
+
+for section in $(uci -q show dropbear | sed -n 's/^dropbear\\.\\([^.=]*\\)=dropbear$/\\1/p'); do
+    uci -q set "dropbear.$section.Interface=lan"
+    uci -q set "dropbear.$section.PasswordAuth=on"
+    uci -q set "dropbear.$section.RootPasswordAuth=on"
+done
+
+uci -q set uhttpd.main.listen_http='192.168.1.1:80'
+uci -q delete uhttpd.main.listen_https || true
+
+for section in $(uci -q show dhcp | sed -n 's/^dhcp\\.\\([^.=]*\\)=dnsmasq$/\\1/p'); do
+    uci -q set "dhcp.$section.localservice=1"
+done
+
+uci -q set upnpd.config.enabled='0'
+uci -q set upnpd.config.enable_natpmp='0'
+
+uci -q commit firewall
+uci -q commit dropbear
+uci -q commit uhttpd
+uci -q commit dhcp
+uci -q commit upnpd
+
+exit 0
