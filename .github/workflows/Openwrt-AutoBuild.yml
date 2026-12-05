@@ -108,7 +108,7 @@ jobs:
         for package in qosmate luci-app-qosmate; do
           if ! grep -q "^CONFIG_PACKAGE_${package}=y$" .config; then
             sed -i "/^# CONFIG_PACKAGE_${package} is not set$/d" .config
-            printf 'CONFIG_PACKAGE_%s=y\\n' "$package" >> .config
+            printf 'CONFIG_PACKAGE_%s=y\n' "$package" >> .config
           fi
         done
         echo "===== QOSMATE PACKAGE SELECTION ====="
