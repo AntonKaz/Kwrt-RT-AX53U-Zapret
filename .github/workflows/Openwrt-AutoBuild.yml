@@ -163,6 +163,7 @@ jobs:
         mkdir -p openwrt
         cp -rf devices/common/. openwrt/
         cp -rf devices/${{matrix.target}}/. openwrt/
+        chmod +x openwrt/files/etc/uci-defaults/20-security-baseline
         cp -rf devices openwrt/
         cd openwrt
         chmod +x devices/common/$DIY_SH
