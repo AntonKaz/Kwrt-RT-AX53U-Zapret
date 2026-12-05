@@ -102,6 +102,15 @@ jobs:
         set -euxo pipefail
         cd openwrt
         make defconfig
+        # Local QoSmate packages are cloned after the device .config is copied.
+        # Re-select them after Kconfig normalization so local package symbols
+        # cannot be discarded as unknown during the initial defconfig pass.
+        for package in qosmate luci-app-qosmate; do
+          if ! grep -q "^CONFIG_PACKAGE_${package}=y$" .config; then
+            sed -i "/^# CONFIG_PACKAGE_${package} is not set$/d" .config
+            printf 'CONFIG_PACKAGE_%s=y\\n' "$package" >> .config
+          fi
+        done
         echo "===== QOSMATE PACKAGE SELECTION ====="
         grep -E '^CONFIG_PACKAGE_(qosmate|luci-app-qosmate|kmod-sched|kmod-veth|kmod-netem|kmod-sched-ctinfo|kmod-ifb|kmod-sched-cake|kmod-sched-red|tc-full|ip-full|luci-lib-jsonc|lua)=' .config || true
         echo "===== QOSMATE PACKAGE METADATA ====="
