@@ -102,7 +102,202 @@ jobs:
         set -euxo pipefail
         cd openwrt
         make defconfig
-        grep -q '^CONFIG_TARGET_DEVICE_ramips_mt7621_DEVICE_asus_rt-ax53u=y$' .config
+        if ! grep -Eq '^CONFIG_TARGET.*DEVICE_asus_rt-ax53u=y
+
+    - name: Cache
+      uses: stupidloud/cachewrtbuild@main
+      with:
+        ccache: 'false'
+        mixkey: ${{ matrix.target }}
+        # One clean build after the package conflict fixes avoids stale cached manifests.
+        clean: true
+        prefix: ${{ github.workspace }}/openwrt
+
+    - name: Compile the firmware
+      id: compile
+      shell: bash
+      run: |
+        set -o pipefail
+        shopt -s extglob
+        df -hT
+        cd openwrt
+        echo -e "$(($(nproc)+1)) thread compile"
+        if make -j$(($(nproc)+1)); then
+          echo "Parallel build succeeded."
+        else
+          echo "::warning::Parallel build failed; retrying serially with full verbose output."
+          BUILD_LOG="$GITHUB_WORKSPACE/build-verbose.log"
+          if make -j1 V=s 2>&1 | tee "$BUILD_LOG"; then
+            echo "Verbose serial build succeeded."
+          else
+            echo "::error::Verbose serial build failed. Last 250 log lines follow."
+            tail -n 250 "$BUILD_LOG"
+            df -hT
+            exit 1
+          fi
+        fi
+        rm -rf staging_dir/toolchain-*/bin/*openwrt-linux-musl-lto-dump
+        rm -rf staging_dir/toolchain-*/initial
+        df -hT
+
+    - name: Upload build diagnostics
+      if: always() && hashFiles('build-verbose.log') != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-log-${{ matrix.target }}
+        path: build-verbose.log
+        if-no-files-found: ignore
+        retention-days: 7
+
+    - name: Verify RT-AX53U firmware and create manifest
+      id: verify_firmware
+      shell: bash
+      run: |
+        set -euxo pipefail
+        TARGET_DIR="openwrt/bin/targets/ramips/mt7621"
+        IMAGE="$(find "$TARGET_DIR" -maxdepth 1 -type f -name '*asus_rt-ax53u*squashfs-sysupgrade.bin' -print -quit)"
+        test -n "$IMAGE" || { echo "::error::ASUS RT-AX53U sysupgrade image not found"; exit 1; }
+
+        grep -q '^CONFIG_TARGET_DEVICE_ramips_mt7621_DEVICE_asus_rt-ax53u=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_zapret=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-nft-queue=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-nfnetlink-queue=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-theme-argon=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-theme-bootstrap=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_https-dns-proxy=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-https-dns-proxy=y$' openwrt/.config
+        grep -q '^CONFIG_LUCI_LANG_ru=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-mod-network=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_uhttpd=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_luci-app-qosmate=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
+        grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # QoSmate backend, packaged frontend, Russian catalog and profile selector.
+        test -s openwrt/package/qosmate/Makefile
+        test -s openwrt/files/etc/config/qosmate
+        grep -q "option DOWNRATE '270000'" openwrt/files/etc/config/qosmate
+        grep -q "option UPRATE '90000'" openwrt/files/etc/config/qosmate
+        grep -q "option ROOT_QDISC 'hfsc'" openwrt/files/etc/config/qosmate
+        grep -q "option profile 'gaming'" openwrt/files/etc/config/qosmate
+        grep -q "option WAN 'wan'" openwrt/files/etc/config/qosmate
+        test -s openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/po/ru/qosmate.po
+        grep -q '^PO_LANG:=ru$' openwrt/package/luci-app-qosmate/Makefile
+        test -s openwrt/package/luci-app-qosmate/htdocs/luci-static/resources/view/profiles.js
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/luci/menu.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-app-qosmate/root/usr/share/rpcd/acl.d/luci-app-qosmate.json
+        test -s openwrt/package/luci-theme-argon/Makefile
+        grep -q 'PKG_VERSION:=3.1.1' openwrt/package/luci-theme-argon/Makefile
+        test -s openwrt/package/luci-theme-argon/po/ru/argon-config.po
+        grep -q "luci.main.mediaurlbase='/luci-static/argon'" openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate
+        test -s openwrt/package/luci-app-qosmate/root/usr/libexec/rpcd/luci.qosmate_stats
+        test -x openwrt/files/etc/uci-defaults/70-enable-qosmate
+
+        # The base tree may provide a uhttpd config. If present, require it to be enabled;
+        # otherwise the first-boot UCI default explicitly enables the service.
+        if [ -e openwrt/files/etc/config/uhttpd ]; then
+          grep -Eq "option enabled ['\"]?1['\"]?" openwrt/files/etc/config/uhttpd
+        else
+          grep -q "uhttpd.main.enabled='1'" openwrt/files/etc/uci-defaults/99-zm-firstboot
+        fi
+        test -x openwrt/files/etc/uci-defaults/10-default-lan-ip
+        grep -q "network.lan.ipaddr='192.168.1.1'" openwrt/files/etc/uci-defaults/10-default-lan-ip
+        test -x openwrt/files/etc/uci-defaults/31-luci-defaults-ru
+        test -x openwrt/files/etc/uci-defaults/60-enable-adguard-doh
+        test -x openwrt/files/etc/init.d/zm-firstboot
+        test -x openwrt/files/usr/sbin/zm-firstboot-run
+        test -x openwrt/files/usr/sbin/zm-autoconfig
+        test -x openwrt/files/etc/uci-defaults/99-zm-firstboot
+        test -s openwrt/files/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz
+        test -s openwrt/files/etc/config/https-dns-proxy
+        # ImmortalWrt 25.12 source and clean package-feed configuration.
+        grep -q 'REPO_URL="https://github.com/immortalwrt/immortalwrt"' openwrt/devices/common/settings.ini
+        test -x openwrt/files/etc/uci-defaults/20-security-baseline
+        sh -n openwrt/files/etc/uci-defaults/20-security-baseline
+        grep -q "input='REJECT'" openwrt/files/etc/uci-defaults/20-security-baseline
+        ! grep -q 'luci-app-upnp' openwrt/devices/common/diy.sh
+        ! grep -q 'kiddin9\|dl.openwrt.ai/releases' openwrt/devices/common/diy.sh openwrt/devices/common/settings.ini
+
+        # Flow offload stays disabled for QoSmate HFSC and NFQUEUE-based Zapret.
+        test -x openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+        grep -q "flow_offloading_hw='0'" openwrt/files/etc/uci-defaults/20-disable-flow-offloading
+
+        # All five Telegram modes are embedded in SquashFS, not downloaded into overlay.
+        test -x openwrt/files/usr/bin/tg-ws-proxy
+        test -x openwrt/files/usr/bin/tg-ws-proxy-go
+        test -x openwrt/files/usr/bin/tg-ws-proxy-rs
+        test -x openwrt/files/etc/init.d/tg-ws-proxy
+        test -x openwrt/files/etc/init.d/tg-ws-proxy-go
+        test -x openwrt/files/etc/init.d/tgws
+        test -x openwrt/files/usr/sbin/tgws
+        test -x openwrt/files/usr/sbin/stgws
+        grep -q -- '--socks-port 2444' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q -- '--socks-enabled' openwrt/files/usr/sbin/zm-autoconfig
+        grep -q 'tg-ws-proxy-go' openwrt/files/usr/sbin/zm-autoconfig
+
+        # Shell syntax and LuCI dispatcher/menu smoke tests.
+        for f in \
+          openwrt/files/usr/sbin/zm-autoconfig \
+          openwrt/files/usr/sbin/zm-firstboot-run \
+          openwrt/files/etc/init.d/zm-firstboot \
+          openwrt/files/etc/uci-defaults/20-disable-flow-offloading \
+          openwrt/files/etc/uci-defaults/99-zm-firstboot \
+          openwrt/files/etc/init.d/tg-ws-proxy-go \
+          openwrt/files/etc/init.d/tgws; do
+          sh -n "$f"
+        done
+        grep -q 'menu_json = _G.L.dispatcher.menu_json' openwrt/feeds/luci/modules/luci-lua-runtime/luasrc/dispatcher.lua
+        grep -q 'function menu_json(acl)' openwrt/feeds/luci/modules/luci-base/ucode/dispatcher.uc
+
+
+        {
+          echo "image=$IMAGE"
+          ls -lh "$IMAGE"
+          stat -c "size_bytes=%s" "$IMAGE"
+          sha256sum "$IMAGE"
+          echo "target=ASUS RT-AX53U (ramips/mt7621)"
+          echo "zapret=engine included; NFQUEUE/nft queue modules selected; Zapret Manager installed in light mode on first boot"
+          echo "telegram=Go MTProto + Go SOCKS5 + Rust MTProto + Rust SOCKS5 + sTGWS embedded in SquashFS; LAN-only ports 1443/2080/2443/2444"
+          echo "flow_offloading=software and hardware offloading disabled for QoSmate and NFQUEUE"
+          echo "theme=Argon v3.1.1 primary + Bootstrap fallback; Russian catalog included"
+          echo "lan_default=192.168.1.1"
+          echo "doh=AdGuard via https-dns-proxy"
+          echo "qosmate=HFSC plus Russian UI and profiles: gaming, torrents, video, maximum speed, balanced"
+          echo "qosmate_rates=initial 270/90 Mbit/s for the gaming profile; adjust to measured line rate"
+          echo "qosmate_wan=wan (RT-AX53U board WAN interface)"
+          echo "luci_language=Russian LuCI core and QoSmate translation package"
+          echo "wireless=standard LuCI radio mode selector; exact choices depend on driver capabilities"
+          echo "web_ui=uhttpd enabled; LuCI remains available"
+        } | tee firmware-manifest.txt
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Upload RT-AX53U sysupgrade image
+      uses: actions/upload-artifact@v4
+      with:
+        name: ASUS_RT-AX53U_sysupgrade
+        path: ${{ steps.verify_firmware.outputs.image }}
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Upload firmware manifest
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-manifest
+        path: firmware-manifest.txt
+        if-no-files-found: error
+        retention-days: 14
+
+ .config; then
+          echo "::error::ASUS RT-AX53U target was not selected. Actual target symbols:"
+          grep '^CONFIG_TARGET' .config | grep -E 'ramips|mt7621|asus' || true
+          exit 1
+        fi
+        grep '^CONFIG_TARGET' .config | grep -E 'ramips|mt7621|asus' || true
         cat .config
 
     - name: Cache
