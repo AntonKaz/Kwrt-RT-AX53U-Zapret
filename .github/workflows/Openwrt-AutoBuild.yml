@@ -11,7 +11,7 @@ name: Build OpenWrt
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
@@ -56,7 +56,7 @@ jobs:
         gcc-multilib g++-multilib gettext git libncurses5-dev libssl-dev \
         python3-setuptools rsync swig unzip zlib1g-dev file wget dwarves \
         llvm python3-pyelftools libpython3-dev aria2 jq qemu-utils ccache rename \
-        libelf-dev device-tree-compiler libgmp3-dev libmpc-dev libfuse-dev lua5.1 nodejs upx-ucl
+        libelf-dev device-tree-compiler libgmp3-dev libmpc-dev libfuse-dev lua5.1 nodejs upx-ucl squashfs-tools
         sudo -E apt-get -qq autoremove --purge
         sudo -E apt-get -qq clean
         sudo timedatectl set-timezone "Asia/Shanghai"
@@ -111,6 +111,9 @@ jobs:
             printf 'CONFIG_PACKAGE_%s=y\n' "$package" >> .config
           fi
         done
+        # Normalize once more after local package sources have been added.
+        # This must retain both packages; do not hand-edit .config after this point.
+        make defconfig
         echo "===== QOSMATE PACKAGE SELECTION ====="
         grep -E '^CONFIG_PACKAGE_(qosmate|luci-app-qosmate|kmod-sched|kmod-veth|kmod-netem|kmod-sched-ctinfo|kmod-ifb|kmod-sched-cake|kmod-sched-red|tc-full|ip-full|luci-lib-jsonc|lua)=' .config || true
         echo "===== QOSMATE PACKAGE METADATA ====="
@@ -194,6 +197,57 @@ jobs:
         grep -q '^CONFIG_PACKAGE_kmod-sched-ctinfo=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_kmod-ifb=y$' openwrt/.config
         grep -q '^CONFIG_PACKAGE_tc-full=y$' openwrt/.config
+
+        # Extract the actual sysupgrade root filesystem and verify its payload.
+        # Source/config checks below are not sufficient: packages must be present in the image.
+        VERIFY_TMP="$(mktemp -d)"
+        trap 'rm -rf "$VERIFY_TMP"' EXIT
+        tar -xf "$IMAGE" -C "$VERIFY_TMP"
+        test -s "$VERIFY_TMP/root"
+        unsquashfs -s "$VERIFY_TMP/root"
+        unsquashfs -no-progress -d "$VERIFY_TMP/rootfs" "$VERIFY_TMP/root"
+        ROOTFS="$VERIFY_TMP/rootfs"
+        test -s "$ROOTFS/etc/os-release" || test -s "$ROOTFS/etc/openwrt_release"
+        test -s "$ROOTFS/etc/config/network"
+        test -s "$ROOTFS/etc/config/firewall"
+        test -s "$ROOTFS/etc/config/qosmate"
+        test -s "$ROOTFS/etc/config/https-dns-proxy"
+        test -x "$ROOTFS/etc/init.d/qosmate"
+        test -x "$ROOTFS/etc/init.d/uhttpd"
+        test -x "$ROOTFS/usr/bin/tg-ws-proxy"
+        test -x "$ROOTFS/usr/bin/tg-ws-proxy-go"
+        test -x "$ROOTFS/usr/bin/tg-ws-proxy-rs"
+        test -x "$ROOTFS/usr/sbin/tgws"
+        test -x "$ROOTFS/usr/sbin/stgws"
+        test -s "$ROOTFS/etc/init.d/zm-firstboot"
+        test -s "$ROOTFS/usr/sbin/zm-firstboot-run"
+        test -s "$ROOTFS/usr/sbin/zm-autoconfig"
+        test -s "$ROOTFS/usr/share/zapret-manager/ZapretManager_LuCI.sh.gz"
+        test -s "$ROOTFS/etc/uci-defaults/10-default-lan-ip"
+        test -s "$ROOTFS/etc/uci-defaults/20-security-baseline"
+        test -s "$ROOTFS/etc/uci-defaults/60-enable-adguard-doh"
+        test -s "$ROOTFS/etc/uci-defaults/70-enable-qosmate"
+        test -s "$ROOTFS/etc/uci-defaults/99-zm-firstboot"
+        test -d "$ROOTFS/www/luci-static/argon" || test -d "$ROOTFS/www/luci-static/resources"
+        # Support both apk-based and legacy opkg-based OpenWrt images.
+        if [ -s "$ROOTFS/lib/apk/db/installed" ]; then
+          PKG_DB="$ROOTFS/lib/apk/db/installed"
+          pkg_present() { grep -Eq "^P:${1}$" "$PKG_DB"; }
+        elif [ -s "$ROOTFS/usr/lib/opkg/status" ]; then
+          PKG_DB="$ROOTFS/usr/lib/opkg/status"
+          pkg_present() { awk -v p="$1" 'BEGIN{RS=""} $0 ~ ("(^|\\n)Package: " p "($|\\n)") && $0 ~ /(^|\\n)Status: .* installed($|\\n)/ {found=1} END{exit !found}' "$PKG_DB"; }
+        else
+          echo "::error::No apk/opkg installed-package database found in extracted firmware"
+          exit 1
+        fi
+        for pkg in qosmate luci-app-qosmate kmod-nft-queue kmod-nfnetlink-queue \
+                   kmod-sched-ctinfo kmod-ifb tc-full luci-theme-argon \
+                   luci-theme-bootstrap https-dns-proxy luci-app-https-dns-proxy; do
+          pkg_present "$pkg" || { echo "::error::Package missing from image database: $pkg"; exit 1; }
+        done
+        find "$ROOTFS/lib/modules" -type f -name '*nft*queue*.ko*' -print -quit | grep -q .
+        find "$ROOTFS/lib/modules" -type f -name '*nfnetlink*queue*.ko*' -print -quit | grep -q .
+        echo "Verified extracted rootfs payload, package database, QoSmate, NFQUEUE, Zapret Manager, Telegram, DoH and LuCI files."
 
         # QoSmate backend, packaged frontend, Russian catalog and profile selector.
         test -s openwrt/package/qosmate/Makefile
