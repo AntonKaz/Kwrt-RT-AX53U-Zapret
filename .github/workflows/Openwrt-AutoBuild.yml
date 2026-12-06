@@ -212,7 +212,7 @@ jobs:
         fi
         echo "Found root filesystem: $ROOT_IMAGE"
         unsquashfs -s "$ROOT_IMAGE"
-        unsquashfs -no-progress -d "$VERIFY_TMP/rootfs" "$ROOT_IMAGE"
+        sudo unsquashfs -no-progress -d "$VERIFY_TMP/rootfs" "$ROOT_IMAGE"
         ROOTFS="$VERIFY_TMP/rootfs"
         test -s "$ROOTFS/etc/os-release" || test -s "$ROOTFS/etc/openwrt_release"
         test -s "$ROOTFS/etc/config/network"
