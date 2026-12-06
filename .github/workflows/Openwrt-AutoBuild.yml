@@ -201,7 +201,7 @@ jobs:
         # Extract the actual sysupgrade root filesystem and verify its payload.
         # Source/config checks below are not sufficient: packages must be present in the image.
         VERIFY_TMP="$(mktemp -d)"
-        trap 'rm -rf "$VERIFY_TMP"' EXIT
+        trap 'sudo rm -rf "$VERIFY_TMP"' EXIT
         tar -xf "$IMAGE" -C "$VERIFY_TMP"
         echo "===== SYSUPGRADE ARCHIVE CONTENTS ====="
         find "$VERIFY_TMP" -maxdepth 4 -type f -printf '%p (%s bytes)\\n' | sort
