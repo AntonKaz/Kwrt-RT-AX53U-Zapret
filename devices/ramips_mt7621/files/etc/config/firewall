@@ -107,7 +107,7 @@ config rule
 	option name 'Allow-IPSec-ESP'
 	option src 'wan'
 	option dest 'lan'
-	option proto ' esp'
+	option proto 'esp'
 	option target 'ACCEPT'
 
 config rule
